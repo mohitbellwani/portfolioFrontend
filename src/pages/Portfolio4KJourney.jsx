@@ -101,7 +101,7 @@ export default function Portfolio4KJourney() {
       id: 'prologue',
       title: 'Mohit Bellwani',
       subtitle: 'Applied AI Engineer & Application Support Specialist',
-      coord: { x: 0, z: 24 }, // Launch forward from Stargate into deep space!
+      coord: { x: 0, z: 20 }, // Safe cruise forward into deep space in front of Stargate
       color: '#38bdf8',
       icon: Rocket,
       badge: 'PROLOGUE',
@@ -116,7 +116,7 @@ export default function Portfolio4KJourney() {
       id: 'education',
       title: 'SPIT Mumbai Academic Citadel',
       subtitle: 'Bhartiya Vidya Bhavan’s Sardar Patel Institute of Technology',
-      coord: { x: -65, z: -51 }, // Docking perimeter in front of Citadel entrance & hangar (-65, -65)
+      coord: { x: -48, z: -48 }, // Scenic approach overlooking Citadel entrance & hangar (-65, -65)
       color: '#10b981',
       icon: GraduationCap,
       badge: 'EDUCATION & MERIT',
@@ -131,7 +131,7 @@ export default function Portfolio4KJourney() {
       id: 'arka-fincap',
       title: 'Arka Fincap LOS Telecom Relay',
       subtitle: 'Senior Executive Application Support',
-      coord: { x: 65, z: -51 }, // Docking perimeter in front of Dish & Laser uplink (65, -65)
+      coord: { x: 48, z: -48 }, // Scenic approach facing Dish & Laser beam (65, -65)
       color: '#06b6d4',
       icon: Shield,
       badge: 'PRODUCTION RESILIENCE',
@@ -146,7 +146,7 @@ export default function Portfolio4KJourney() {
       id: 'smb-catalyst',
       title: 'SMB Catalyst Applied AI Core',
       subtitle: 'Applied AI Engineer (Mar 2026 - Present)',
-      coord: { x: -65, z: 51 }, // Docking perimeter in front of Plasma generator (-65, 65)
+      coord: { x: -48, z: 48 }, // Scenic approach facing Plasma generator (-65, 65)
       color: '#8b5cf6',
       icon: Sparkles,
       badge: 'APPLIED AI & PIPELINES',
@@ -161,7 +161,7 @@ export default function Portfolio4KJourney() {
       id: 'tech-stack',
       title: 'Tech-Stack Asteroid Belt',
       subtitle: 'Battle-Tested Technical Arsenal',
-      coord: { x: 0, z: -38 }, // Approach corridor facing orbiting meteors (0, -55)
+      coord: { x: 0, z: -30 }, // Panoramic approach facing orbiting tech meteors (0, -55)
       color: '#f59e0b',
       icon: Layers,
       badge: 'SKILLS & INFRASTRUCTURE',
@@ -176,7 +176,7 @@ export default function Portfolio4KJourney() {
       id: 'nexus',
       title: 'The Command Nexus',
       subtitle: 'Direct Action Terminal & Verified Credentials',
-      coord: { x: 65, z: 51 }, // Docking perimeter in front of platform pad (65, 65)
+      coord: { x: 48, z: 48 }, // Scenic approach facing command platform pad (65, 65)
       color: '#38bdf8',
       icon: Rocket,
       badge: 'DIRECT CONTACT & VAULT',
@@ -780,11 +780,16 @@ export default function Portfolio4KJourney() {
             mesh: astMesh,
             sprite: badgeSprite,
             radius: scale * 1.2,
+            baseAngle: angle,
+            baseDist: dist,
+            baseY: y,
             x,
             y,
             z,
-            vx: (Math.random() - 0.5) * 0.4,
-            vz: (Math.random() - 0.5) * 0.4,
+            offsetX: 0,
+            offsetZ: 0,
+            vx: 0,
+            vz: 0,
             rotSpeedX: (Math.random() - 0.5) * 0.02,
             rotSpeedY: (Math.random() - 0.5) * 0.02,
             tag
@@ -832,10 +837,10 @@ export default function Portfolio4KJourney() {
       sparkGeo.attributes.position.needsUpdate = true;
     };
 
-    // 9. Flight Physics State (Ship starts with forward cruising momentum)
+    // 9. Flight Physics State (Ship starts in front of Stargate facing into space)
     const flightState = {
       x: 0,
-      z: -12,
+      z: 4.0,
       vx: 0,
       vz: 6.0,
       yaw: 0,
@@ -922,26 +927,56 @@ export default function Portfolio4KJourney() {
       if (isAuto) {
         const targetChapter = chapters[currentChapterRef.current];
         if (targetChapter) {
-          const targetX = targetChapter.coord.x;
-          const targetZ = targetChapter.coord.z;
+          let targetX = targetChapter.coord.x;
+          let targetZ = targetChapter.coord.z;
+
+          // Safe Aerospace Corridors: curve around obstacles during interplanetary transit
+          if (targetChapter.id === 'arka-fincap' && flightState.x < 15 && flightState.z < -25) {
+            targetX = 0;
+            targetZ = -18; // Sweep southward clear of tech asteroid belt
+          } else if (targetChapter.id === 'smb-catalyst' && flightState.x > -15 && flightState.z < 25) {
+            targetX = 15;
+            targetZ = 12; // Sweep south clear of central Stargate
+          }
+
           const dx = targetX - flightState.x;
           const dz = targetZ - flightState.z;
           const distToTarget = Math.hypot(dx, dz);
 
-          const desiredYaw = Math.atan2(dx, dz);
+          // When docked at station waypoint, smoothly turn nose to face the landmark directly
+          let desiredYaw;
+          if (distToTarget < 7.0) {
+            // Desired heading to face landmark from approach waypoint
+            let landmarkX = targetX;
+            let landmarkZ = targetZ;
+            if (targetChapter.id === 'education') { landmarkX = -65; landmarkZ = -65; }
+            else if (targetChapter.id === 'arka-fincap') { landmarkX = 65; landmarkZ = -65; }
+            else if (targetChapter.id === 'smb-catalyst') { landmarkX = -65; landmarkZ = 65; }
+            else if (targetChapter.id === 'tech-stack') { landmarkX = 0; landmarkZ = -55; }
+            else if (targetChapter.id === 'nexus') { landmarkX = 65; landmarkZ = 65; }
+            else { landmarkX = 0; landmarkZ = 40; }
+            desiredYaw = Math.atan2(landmarkX - flightState.x, landmarkZ - flightState.z);
+          } else {
+            desiredYaw = Math.atan2(dx, dz);
+          }
+
           let angleDiff = desiredYaw - flightState.yaw;
           while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
           while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
 
-          steer = Math.max(-1.0, Math.min(1.0, angleDiff * 2.2));
+          steer = Math.max(-1.0, Math.min(1.0, angleDiff * 2.8));
+
+          // Alignment dampener: ship only applies high forward thrust once nose is aligned toward waypoint
+          const alignment = Math.max(0, Math.cos(angleDiff));
 
           if (distToTarget > 12.0) {
-            throttle = Math.min(1.0, distToTarget / 24.0);
-            activeBoost = distToTarget > 40.0;
+            throttle = Math.min(1.0, distToTarget / 28.0) * Math.pow(alignment, 1.8);
+            activeBoost = distToTarget > 42.0 && Math.abs(angleDiff) < 0.4;
           } else {
-            throttle = (distToTarget - 5.0) * 0.12;
-            flightState.vx *= 0.92;
-            flightState.vz *= 0.92;
+            // Smooth braking into docking point
+            throttle = (distToTarget - 3.5) * 0.08 * alignment;
+            flightState.vx *= 0.88;
+            flightState.vz *= 0.88;
           }
         }
       } else {
@@ -977,8 +1012,19 @@ export default function Portfolio4KJourney() {
         flightState.vz += Math.cos(flightState.yaw) * throttle * ACCEL * 0.6 * delta;
       }
 
-      flightState.vx *= Math.pow(DRAG, delta * 60);
-      flightState.vz *= Math.pow(DRAG, delta * 60);
+      // Aerodynamic lateral stabilization (cancels drift and prevents sideways sliding)
+      const forwardX = Math.sin(flightState.yaw);
+      const forwardZ = Math.cos(flightState.yaw);
+      const rightX = forwardZ;
+      const rightZ = -forwardX;
+
+      const vFwd = flightState.vx * forwardX + flightState.vz * forwardZ;
+      let vLat = flightState.vx * rightX + flightState.vz * rightZ;
+      const latDamp = isAuto ? 0.72 : 0.86;
+      vLat *= Math.pow(latDamp, delta * 60);
+
+      flightState.vx = (forwardX * vFwd + rightX * vLat) * Math.pow(DRAG, delta * 60);
+      flightState.vz = (forwardZ * vFwd + rightZ * vLat) * Math.pow(DRAG, delta * 60);
 
       const curSpeed = Math.hypot(flightState.vx, flightState.vz);
       if (curSpeed > MAX_SPD) {
@@ -1035,11 +1081,11 @@ export default function Portfolio4KJourney() {
 
       // 1. Static Celestial Station Obstacle Collisions (Anti-penetration & Elastic Rebound)
       const staticObstacles = [
-        { x: 0, z: -8, radius: 4.8 },     // Stargate Complex
-        { x: -65, z: -65, radius: 6.8 },  // SPIT Citadel Hangar
-        { x: 65, z: -65, radius: 6.2 },   // Arka Telecom Dish Relay
-        { x: -65, z: 65, radius: 6.2 },   // SMB AI Generator Core
-        { x: 65, z: 65, radius: 6.8 }     // Command Nexus Platform
+        { x: 0, z: -8, radius: 5.5 },     // Stargate Complex
+        { x: -65, z: -65, radius: 11.5 }, // SPIT Citadel Hangar (true geometry bounds)
+        { x: 65, z: -65, radius: 9.5 },   // Arka Telecom Dish Relay
+        { x: -65, z: 65, radius: 9.5 },   // SMB AI Generator Core
+        { x: 65, z: 65, radius: 11.0 }    // Command Nexus Platform
       ];
 
       const shipColRadius = 1.6;
@@ -1073,13 +1119,26 @@ export default function Portfolio4KJourney() {
         }
       }
 
-      // 2. Asteroid Obstacle Collisions (Anti-penetration + Dynamic Momentum Transfer)
+      // 2. Asteroid Obstacle Revolving Orbit & Momentum Transfer
       for (let i = 0; i < asteroids.length; i++) {
         const ast = asteroids[i];
-        ast.x += ast.vx * delta;
-        ast.z += ast.vz * delta;
-        ast.vx *= 0.985;
-        ast.vz *= 0.985;
+
+        // Smooth orbital revolution around (0, -55) in Sector 5
+        const curAngle = ast.baseAngle + time * 0.035;
+        const orbitX = Math.cos(curAngle) * ast.baseDist * 1.5;
+        const orbitZ = -55 + Math.sin(curAngle) * ast.baseDist;
+
+        // Dynamic collision offset decays smoothly with spring dampening
+        ast.offsetX += ast.vx * delta;
+        ast.offsetZ += ast.vz * delta;
+        ast.vx *= Math.pow(0.90, delta * 60);
+        ast.vz *= Math.pow(0.90, delta * 60);
+        ast.offsetX *= Math.pow(0.94, delta * 60);
+        ast.offsetZ *= Math.pow(0.94, delta * 60);
+
+        ast.x = orbitX + ast.offsetX;
+        ast.z = orbitZ + ast.offsetZ;
+        ast.y = ast.baseY + Math.sin(time * 2.0 + i) * 0.25;
 
         ast.mesh.position.set(ast.x, ast.y, ast.z);
         ast.mesh.rotation.x += ast.rotSpeedX;
@@ -1099,8 +1158,8 @@ export default function Portfolio4KJourney() {
           // Push ship & asteroid apart (prevents sticking / clipping)
           flightState.x += nx * overlap * 0.7;
           flightState.z += nz * overlap * 0.7;
-          ast.x -= nx * overlap * 0.3;
-          ast.z -= nz * overlap * 0.3;
+          ast.offsetX -= nx * overlap * 0.3;
+          ast.offsetZ -= nz * overlap * 0.3;
 
           const relVx = flightState.vx - ast.vx;
           const relVz = flightState.vz - ast.vz;
@@ -1172,6 +1231,21 @@ export default function Portfolio4KJourney() {
       camera.position.x += (targetCamX - camera.position.x) * 0.085;
       camera.position.y += (targetCamY - camera.position.y) * 0.085;
       camera.position.z += (targetCamZ - camera.position.z) * 0.085;
+
+      // Obstacle penetration guard for chase camera (guarantees camera never clips inside buildings)
+      for (let i = 0; i < staticObstacles.length; i++) {
+        const obs = staticObstacles[i];
+        const camDx = camera.position.x - obs.x;
+        const camDz = camera.position.z - obs.z;
+        const camDist = Math.hypot(camDx, camDz);
+        const minCamDist = obs.radius + 3.5;
+        if (camDist < minCamDist && camDist > 0.001) {
+          const push = minCamDist - camDist;
+          camera.position.x += (camDx / camDist) * push;
+          camera.position.z += (camDz / camDist) * push;
+          camera.position.y = Math.max(camera.position.y, 8.0);
+        }
+      }
 
       // Camera banking coupling (subtle cinematic cockpit roll with flight roll)
       camera.rotation.z = -flightState.roll * 0.18;
