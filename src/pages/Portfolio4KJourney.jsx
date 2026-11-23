@@ -1,10 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import {
   ArrowLeft,
   Volume2,
@@ -28,37 +24,31 @@ import {
   Layers,
   CheckCircle2,
   X,
-  ChevronRight,
-  RotateCcw
+  ChevronUp,
+  ChevronDown
 } from 'lucide-react';
 import { INITIAL_RESUME_DATA } from '../data/resumeData';
 
 /**
  * Portfolio4KJourney
  *
- * Full-scale 3D interactive Space Career Odyssey.
- * Features:
- * 1. Dual Navigation Modes:
- *    - Auto-Play Tour: Guided cinematic autopilot flying from chapter to chapter,
- *      introducing Mohit Bellwani's entire resume with narration and progress controls.
- *    - Free Roam: Full arcade spaceflight controls (WASD/Arrows/Space + Mobile Touch Joystick).
- * 2. Precision-aligned 3D Ship & Thrusters:
- *    - Normalized & centered model geometry with twin ion engine exhaust jets precisely
- *      positioned inside the rear nozzle ports.
- * 3. Authentic 3D Models from Kenney Space Kit loaded locally via GLTFLoader.
- * 4. Interactive Celestial Stations with holographic telemetry cards.
- * 5. Dynamic Asteroid Belt with elastic collision physics and spark particle bursts.
- * 6. Responsive 4K rendering with UnrealBloomPass and Web Audio procedural soundscape.
+ * Professional 4K Interactive Space Career Odyssey inspired by Bruno Simon.
+ * - Precision-centered 3D spaceship model with dual flush-mounted rear plasma thrusters.
+ * - Cinematic Auto-Play Tour mode with autonomous flight trajectory connecting chapters.
+ * - Free Roam mode with manual flight controls (WASD/Arrows + Mobile Virtual Joystick).
+ * - Calibrated post-processing & lighting for crisp, aerospace-grade visuals without bloom blowout.
+ * - Responsive, non-intrusive HUD with compact mobile presentation.
  */
 export default function Portfolio4KJourney() {
   const mountRef = useRef(null);
   const audioCtxRef = useRef(null);
 
-  // Core navigation state
-  const [navMode, setNavMode] = useState('auto'); // 'auto' | 'free'
+  // Navigation mode: 'auto' (Guided Tour) vs 'free' (Manual Free Roam)
+  const [navMode, setNavMode] = useState('auto');
   const [currentChapter, setCurrentChapter] = useState(0);
   const [isTourPlaying, setIsTourPlaying] = useState(true);
   const [tourTimeLeft, setTourTimeLeft] = useState(8);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
 
   // Flight & UI state
   const [activeStation, setActiveStation] = useState(null);
@@ -70,11 +60,10 @@ export default function Portfolio4KJourney() {
   const [isLoaded, setIsLoaded] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
 
-  const { profile, education, experience, skills } = INITIAL_RESUME_DATA;
+  const { profile } = INITIAL_RESUME_DATA;
 
-  // Refs for flight coordination
+  // Refs for animation loop synchronization
   const warpToSectorRef = useRef(null);
-  const setNavModeRef = useRef(null);
   const currentChapterRef = useRef(0);
   const isTourPlayingRef = useRef(true);
   const navModeRef = useRef('auto');
@@ -104,14 +93,13 @@ export default function Portfolio4KJourney() {
     brake: false
   });
 
-  // Tour Chapters (Guided Storyline)
+  // Tour Chapters (Guided Storyline across the Mohit Cosmos)
   const chapters = [
     {
       id: 'prologue',
       title: 'Mohit Bellwani',
       subtitle: 'Applied AI Engineer & Application Support Specialist',
-      stationId: 'spawn-nexus',
-      coord: { x: 0, z: -10 },
+      coord: { x: 0, z: 24 }, // Launch forward from Stargate into deep space!
       color: '#38bdf8',
       icon: Rocket,
       badge: 'PROLOGUE',
@@ -126,7 +114,6 @@ export default function Portfolio4KJourney() {
       id: 'education',
       title: 'SPIT Mumbai Academic Citadel',
       subtitle: 'Bhartiya Vidya Bhavan’s Sardar Patel Institute of Technology',
-      stationId: 'spit-mumbai',
       coord: { x: -65, z: -65 },
       color: '#10b981',
       icon: GraduationCap,
@@ -142,7 +129,6 @@ export default function Portfolio4KJourney() {
       id: 'arka-fincap',
       title: 'Arka Fincap LOS Telecom Relay',
       subtitle: 'Senior Executive Application Support',
-      stationId: 'arka-fincap',
       coord: { x: 65, z: -65 },
       color: '#06b6d4',
       icon: Shield,
@@ -158,14 +144,13 @@ export default function Portfolio4KJourney() {
       id: 'smb-catalyst',
       title: 'SMB Catalyst Applied AI Core',
       subtitle: 'Applied AI Engineer (Mar 2026 - Present)',
-      stationId: 'smb-catalyst',
       coord: { x: -65, z: 65 },
       color: '#8b5cf6',
       icon: Sparkles,
       badge: 'APPLIED AI & PIPELINES',
       desc: 'Architecting AI-enabled applications and business workflow automations. Built the Smart Cataloging system and low-latency inference pipelines connecting distributed workers with mobile apps.',
       metrics: [
-        'Engineered Smart Cataloging system reducing client presentation prep time by 80% & soft quotation generation by 90%',
+        'Engineered Smart Cataloging system reducing client presentation prep time by 80% & quotation generation by 90%',
         'Architected visual catalog processing for Vikram Tea with background orchestration and multi-format exports',
         'Integrated CRM lead capture and client follow-up pipelines across Web, Android, and iOS deployments'
       ]
@@ -174,8 +159,7 @@ export default function Portfolio4KJourney() {
       id: 'tech-stack',
       title: 'Tech-Stack Asteroid Belt',
       subtitle: 'Battle-Tested Technical Arsenal',
-      stationId: 'tech-belt',
-      coord: { x: 0, z: 35 },
+      coord: { x: 0, z: -55 },
       color: '#f59e0b',
       icon: Layers,
       badge: 'SKILLS & INFRASTRUCTURE',
@@ -190,7 +174,6 @@ export default function Portfolio4KJourney() {
       id: 'nexus',
       title: 'The Command Nexus',
       subtitle: 'Direct Action Terminal & Verified Credentials',
-      stationId: 'command-nexus',
       coord: { x: 65, z: 65 },
       color: '#38bdf8',
       icon: Rocket,
@@ -215,7 +198,6 @@ export default function Portfolio4KJourney() {
       masterGain.gain.setValueAtTime(0.001, ctx.currentTime);
       masterGain.connect(ctx.destination);
 
-      // Dual Oscillator Engine Hum
       const engineOsc = ctx.createOscillator();
       engineOsc.type = 'sawtooth';
       engineOsc.frequency.setValueAtTime(46, ctx.currentTime);
@@ -252,9 +234,9 @@ export default function Portfolio4KJourney() {
             const chimeOsc = ctx.createOscillator();
             const chimeGain = ctx.createGain();
             chimeOsc.type = 'sine';
-            chimeOsc.frequency.setValueAtTime(587.33, now); // D5
-            chimeOsc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.35); // D6
-            chimeGain.gain.setValueAtTime(0.14, now);
+            chimeOsc.frequency.setValueAtTime(587.33, now);
+            chimeOsc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.35);
+            chimeGain.gain.setValueAtTime(0.12, now);
             chimeGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.2);
             chimeOsc.connect(chimeGain);
             chimeGain.connect(masterGain);
@@ -270,7 +252,7 @@ export default function Portfolio4KJourney() {
             thudOsc.type = 'triangle';
             thudOsc.frequency.setValueAtTime(110, now);
             thudOsc.frequency.exponentialRampToValueAtTime(28, now + 0.25);
-            thudGain.gain.setValueAtTime(0.18, now);
+            thudGain.gain.setValueAtTime(0.15, now);
             thudGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
             thudOsc.connect(thudGain);
             thudGain.connect(masterGain);
@@ -290,7 +272,7 @@ export default function Portfolio4KJourney() {
     const { ctx, masterGain } = audioCtxRef.current;
     if (isMuted) {
       ctx.resume();
-      masterGain.gain.setTargetAtTime(0.85, ctx.currentTime, 0.1);
+      masterGain.gain.setTargetAtTime(0.8, ctx.currentTime, 0.1);
       setIsMuted(false);
     } else {
       masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.1);
@@ -298,14 +280,13 @@ export default function Portfolio4KJourney() {
     }
   };
 
-  // Auto-Play Tour Countdown Timer
+  // Auto-Play Tour Timer
   useEffect(() => {
     if (navMode !== 'auto' || !isTourPlaying) return;
 
     const timer = setInterval(() => {
       setTourTimeLeft((prev) => {
         if (prev <= 1) {
-          // Advance to next chapter
           setCurrentChapter((curr) => (curr + 1) % chapters.length);
           return 9;
         }
@@ -316,7 +297,7 @@ export default function Portfolio4KJourney() {
     return () => clearInterval(timer);
   }, [navMode, isTourPlaying, chapters.length]);
 
-  // Main Three.js Interactive Cosmos Loop
+  // Main Three.js Scene Setup
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -329,16 +310,16 @@ export default function Portfolio4KJourney() {
     // 1. Scene & Camera
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x02040a);
-    scene.fog = new THREE.FogExp2(0x02040a, 0.006);
+    scene.fog = new THREE.FogExp2(0x02040a, 0.005);
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 800);
-    camera.position.set(0, 12, 16);
+    camera.position.set(0, 16, 24);
 
-    // 2. WebGL Renderer
+    // 2. WebGL Renderer (Pristine native anti-aliasing & crisp Bruno Simon vehicle aesthetics)
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        antialias: !mobile,
+        antialias: true,
         powerPreference: 'high-performance',
         alpha: false
       });
@@ -347,48 +328,27 @@ export default function Portfolio4KJourney() {
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.35;
+    renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
-    // 3. Post-Processing Bloom
-    let composer = null;
-    try {
-      composer = new EffectComposer(renderer);
-      const renderPass = new RenderPass(scene, camera);
-      composer.addPass(renderPass);
-
-      const bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(width, height),
-        1.3,
-        0.4,
-        0.65
-      );
-      composer.addPass(bloomPass);
-
-      const outputPass = new OutputPass();
-      composer.addPass(outputPass);
-    } catch {
-      composer = null;
-    }
-
-    // 4. Cosmic Lighting
-    const ambientLight = new THREE.AmbientLight(0x0e172a, 1.4);
+    // 3. Balanced Cosmic Lighting (Key Sun + Cyan Rim + Deep Space Ambient)
+    const ambientLight = new THREE.AmbientLight(0x1e293b, 1.6);
     scene.add(ambientLight);
 
-    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.4);
-    sunLight.position.set(-60, 90, 50);
+    const sunLight = new THREE.DirectionalLight(0xfffbeb, 2.0);
+    sunLight.position.set(-50, 75, 40);
     scene.add(sunLight);
 
-    const nebulaFill = new THREE.DirectionalLight(0x4338ca, 0.9);
-    nebulaFill.position.set(60, -30, -50);
+    const nebulaFill = new THREE.DirectionalLight(0x38bdf8, 0.8);
+    nebulaFill.position.set(50, -20, -40);
     scene.add(nebulaFill);
 
-    // 5. Starfield & Cosmic Stardust
-    const starCount = mobile ? 1500 : 3000;
+    // 5. Starfield & Cosmic Dust
+    const starCount = mobile ? 1400 : 2800;
     const starGeo = new THREE.BufferGeometry();
     const starPositions = new Float32Array(starCount * 3);
     const starColors = new Float32Array(starCount * 3);
@@ -430,7 +390,7 @@ export default function Portfolio4KJourney() {
     gridHelper.position.y = -0.05;
     scene.add(gridHelper);
 
-    // 6. The Player's Vessel & Precision Thrusters
+    // 6. The Player Vessel with PRECISION Centered Geometry & Engine Mounts
     const shipGroup = new THREE.Group();
     shipGroup.position.set(0, 1.0, 0);
     scene.add(shipGroup);
@@ -438,36 +398,53 @@ export default function Portfolio4KJourney() {
     // Fallback procedural hull while loading GLTF
     const shipBodyGeo = new THREE.ConeGeometry(0.85, 2.6, 5);
     shipBodyGeo.rotateX(Math.PI / 2);
-    const shipBodyMat = new THREE.MeshStandardMaterial({
-      color: 0xe2e8f0,
-      metalness: 0.85,
-      roughness: 0.2
-    });
-    const fallbackShipMesh = new THREE.Mesh(shipBodyGeo, shipBodyMat);
+    const fallbackShipMesh = new THREE.Mesh(
+      shipBodyGeo,
+      new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.35 })
+    );
     shipGroup.add(fallbackShipMesh);
 
-    // PRECISION ALIGNED REAR ENGINE THRUSTERS
-    // The ship speeder has width ~2.8 and length ~2.94.
-    // Twin engine ports are at X = ±0.42, Y = 0.08, Z = -1.48 (facing backwards)
-    const exhaustGeo = new THREE.CylinderGeometry(0.08, 0.22, 1.1, 8);
-    exhaustGeo.rotateX(Math.PI / 2);
+    // Precision Twin Rear Exhaust Assemblies
+    // Sleek aerodynamic jet flame cones (wide base locked at Z=0 against engine nozzle, tapering backwards along -Z)
+    const exhaustGeo = new THREE.CylinderGeometry(0.005, 0.075, 0.55, 16);
+    exhaustGeo.rotateX(-Math.PI / 2);
+    exhaustGeo.translate(0, 0, -0.275); // Base locked at Z = 0, tip extends to -0.55
 
     const exhaustMat = new THREE.MeshBasicMaterial({
       color: 0x00f0ff,
       transparent: true,
-      opacity: 0.9
+      opacity: 0.85
+    });
+
+    const innerCoreGeo = new THREE.CylinderGeometry(0.002, 0.042, 0.38, 16);
+    innerCoreGeo.rotateX(-Math.PI / 2);
+    innerCoreGeo.translate(0, 0, -0.19); // Base locked at Z = 0, tip extends to -0.38
+
+    const innerCoreMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.95
     });
 
     const exhaustLeft = new THREE.Mesh(exhaustGeo, exhaustMat);
-    exhaustLeft.position.set(-0.42, 0.08, -1.48);
+    exhaustLeft.position.set(-0.49, -0.12, -1.45);
     shipGroup.add(exhaustLeft);
 
+    const innerCoreLeft = new THREE.Mesh(innerCoreGeo, innerCoreMat);
+    innerCoreLeft.position.set(-0.49, -0.12, -1.45);
+    shipGroup.add(innerCoreLeft);
+
     const exhaustRight = new THREE.Mesh(exhaustGeo, exhaustMat);
-    exhaustRight.position.set(0.42, 0.08, -1.48);
+    exhaustRight.position.set(0.49, -0.12, -1.45);
     shipGroup.add(exhaustRight);
 
-    const engineLight = new THREE.PointLight(0x00f0ff, 6, 10);
-    engineLight.position.set(0, 0.1, -1.5);
+    const innerCoreRight = new THREE.Mesh(innerCoreGeo, innerCoreMat);
+    innerCoreRight.position.set(0.49, -0.12, -1.45);
+    shipGroup.add(innerCoreRight);
+
+    // Subtle engine glow light positioned BEHIND nozzles
+    const engineLight = new THREE.PointLight(0x00f0ff, 0.4, 2.5);
+    engineLight.position.set(0, -0.12, -1.8);
     shipGroup.add(engineLight);
 
     // 7. GLTF Asset Loader (Kenney Models)
@@ -490,18 +467,26 @@ export default function Portfolio4KJourney() {
         fallbackShipMesh.visible = false;
         const model = gltf.scene;
 
-        // Calculate bounding box and center model at (0, 0, 0)
+        // Apply clean, matte/satin aerospace materials (Bruno Simon style)
+        model.traverse((child) => {
+          if (child.isMesh && child.material) {
+            child.material.metalness = 0.35;
+            child.material.roughness = 0.65;
+          }
+        });
+
+        // Exact geometric centering
         const box = new THREE.Box3().setFromObject(model);
         const center = new THREE.Vector3();
         box.getCenter(center);
 
         const shipInner = new THREE.Group();
         shipInner.add(model);
-        model.position.sub(center); // Centers the model geometry perfectly!
+        model.position.sub(center); // Centers model at (0,0,0)
 
-        // Rotate 180° so the pointed nose faces +Z (forward flight direction)
+        // Rotate 180° so nose faces +Z (flight forward)
         shipInner.rotation.y = Math.PI;
-        shipInner.scale.set(1.4, 1.4, 1.4);
+        shipInner.scale.set(1.35, 1.35, 1.35);
         shipGroup.add(shipInner);
 
         checkAllLoaded();
@@ -524,7 +509,7 @@ export default function Portfolio4KJourney() {
       () => checkAllLoaded()
     );
 
-    // Build Celestial Stations
+    // Celestial Stations
     const stationMeshes = [];
 
     const createDockingRing = (color, radius = 7) => {
@@ -546,7 +531,7 @@ export default function Portfolio4KJourney() {
       innerRing.rotation.x = Math.PI / 2;
       ringGroup.add(innerRing);
 
-      const beaconLight = new THREE.PointLight(color, 12, 28);
+      const beaconLight = new THREE.PointLight(color, 10, 24);
       beaconLight.position.y = 3;
       ringGroup.add(beaconLight);
 
@@ -629,14 +614,97 @@ export default function Portfolio4KJourney() {
       () => checkAllLoaded()
     );
 
-    // 8. Asteroid Belt
+    // Arka Fincap Vertical Data Laser Beam
+    const beamGeo = new THREE.CylinderGeometry(0.12, 0.12, 50, 16);
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0x06b6d4,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending
+    });
+    const beamMesh = new THREE.Mesh(beamGeo, beamMat);
+    beamMesh.position.set(65, 25, -65);
+    scene.add(beamMesh);
+
+    // SMB Catalyst Pulsing Plasma Reactor Core
+    const coreOrbGeo = new THREE.SphereGeometry(1.6, 24, 24);
+    const coreOrbMat = new THREE.MeshBasicMaterial({
+      color: 0x8b5cf6,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending
+    });
+    const coreOrbMesh = new THREE.Mesh(coreOrbGeo, coreOrbMat);
+    coreOrbMesh.position.set(-65, 3.8, 65);
+    scene.add(coreOrbMesh);
+
+    // 8. Holographic 3D Signboards (Bruno Simon Styled High-Elevation Waypoints)
+    const createHoloBillboard = (title, subtitle, colorHex) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 135;
+      const ctx = canvas.getContext('2d');
+
+      // Rounded container
+      ctx.fillStyle = 'rgba(6, 11, 25, 0.88)';
+      ctx.strokeStyle = colorHex;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.roundRect(6, 6, 500, 123, 20);
+      ctx.fill();
+      ctx.stroke();
+
+      // Holographic corner accents
+      ctx.fillStyle = colorHex;
+      ctx.fillRect(16, 16, 8, 8);
+      ctx.fillRect(488, 16, 8, 8);
+
+      // Title
+      ctx.fillStyle = colorHex;
+      ctx.font = 'bold 30px "Space Grotesk", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, 256, 50);
+
+      // Subtitle
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '500 20px "Space Grotesk", sans-serif';
+      ctx.fillText(subtitle, 256, 92);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      const spriteMat = new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: 0.95 });
+      const sprite = new THREE.Sprite(spriteMat);
+      sprite.scale.set(7.8, 2.15, 1);
+      return sprite;
+    };
+
+    const spitBoard = createHoloBillboard('SPIT MUMBAI CITADEL', '9.53 CGPA • 3rd Rank in University', '#10b981');
+    spitBoard.position.set(-65, 10.5, -65);
+    scene.add(spitBoard);
+
+    const arkaBoard = createHoloBillboard('ARKA FINCAP LOS RELAY', '20% MTTR Reduction • Pod Analysis', '#06b6d4');
+    arkaBoard.position.set(65, 10.5, -65);
+    scene.add(arkaBoard);
+
+    const smbBoard = createHoloBillboard('SMB CATALYST AI CORE', 'Smart Cataloging • Vikram Tea', '#8b5cf6');
+    smbBoard.position.set(-65, 10.5, 65);
+    scene.add(smbBoard);
+
+    const techBoard = createHoloBillboard('TECH ARSENAL BELT', 'Production Microservices & Pipelines', '#f59e0b');
+    techBoard.position.set(0, 10.5, -55);
+    scene.add(techBoard);
+
+    const nexusBoard = createHoloBillboard('THE COMMAND NEXUS', 'Verified Resume (V13) Vault • Contact', '#38bdf8');
+    nexusBoard.position.set(65, 10.5, 65);
+    scene.add(nexusBoard);
+
+    // 9. Asteroid Belt (Dedicated to Sector 5 around Z = -55)
     const techTags = [
       'FastAPI', 'Python', 'React', 'Docker', 'PyTorch',
       'PostgreSQL', 'Tailwind', 'OCI Cloud', 'Redis', 'QStash',
       'Kubernetes', 'MongoDB', 'Temporal', 'Blazor', 'TypeScript'
     ];
     const asteroids = [];
-    const asteroidCount = 20;
+    const asteroidCount = 18;
 
     gltfLoader.load(
       '/models/space/meteor_detailed.glb',
@@ -649,15 +717,14 @@ export default function Portfolio4KJourney() {
           astMesh.scale.set(scale, scale, scale);
 
           const angle = (i / asteroidCount) * Math.PI * 2;
-          const dist = 32 + Math.random() * 28;
-          const x = Math.cos(angle) * dist + (Math.random() - 0.5) * 12;
-          const z = Math.sin(angle) * dist + (Math.random() - 0.5) * 12;
-          const y = 0.8 + Math.random() * 1.5;
+          const dist = 14 + (i % 3) * 6;
+          const x = Math.cos(angle) * dist * 1.5;
+          const z = -55 + Math.sin(angle) * dist;
+          const y = 1.0 + Math.random() * 2.5;
 
           astMesh.position.set(x, y, z);
           scene.add(astMesh);
 
-          // 3D Text Badge
           const tag = techTags[i % techTags.length];
           const canvasBadge = document.createElement('canvas');
           canvasBadge.width = 256;
@@ -739,19 +806,19 @@ export default function Portfolio4KJourney() {
       sparkGeo.attributes.position.needsUpdate = true;
     };
 
-    // 9. Flight Physics State
+    // 9. Flight Physics State (Ship starts with forward cruising momentum)
     const flightState = {
       x: 0,
-      z: -10,
+      z: -12,
       vx: 0,
-      vz: 0,
+      vz: 6.0,
       yaw: 0,
       roll: 0,
       pitch: 0,
-      speed: 0
+      speed: 6.0
     };
 
-    // Keyboard Input Listeners (seamlessly switch to Free Roam on user touch/key)
+    // Keyboard Listeners
     const keys = {
       forward: false,
       backward: false,
@@ -762,7 +829,6 @@ export default function Portfolio4KJourney() {
 
     const handleKeyDown = (e) => {
       initAudio();
-      // If user presses keys while in Auto-Play, gently transition to Free Roam
       if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
         if (navModeRef.current === 'auto') {
           setNavMode('free');
@@ -808,11 +874,10 @@ export default function Portfolio4KJourney() {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
-      if (composer) composer.setSize(width, height);
     };
     window.addEventListener('resize', handleResize);
 
-    // 10. Animation & Auto-Pilot / Free Roam Loop
+    // 10. Animation & Flight Loop
     let animId = null;
     const clock = new THREE.Clock();
 
@@ -827,7 +892,7 @@ export default function Portfolio4KJourney() {
       let steer = 0;
       let activeBoost = false;
 
-      // ─── AUTOPILOT NAVIGATION MODE ───
+      // ─── AUTOPILOT NAVIGATION ───
       if (isAuto) {
         const targetChapter = chapters[currentChapterRef.current];
         if (targetChapter) {
@@ -837,28 +902,24 @@ export default function Portfolio4KJourney() {
           const dz = targetZ - flightState.z;
           const distToTarget = Math.hypot(dx, dz);
 
-          // Calculate desired heading angle to target station
           const desiredYaw = Math.atan2(dx, dz);
           let angleDiff = desiredYaw - flightState.yaw;
           while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
           while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
 
-          // Autopilot steering
           steer = Math.max(-1.0, Math.min(1.0, angleDiff * 2.2));
 
-          // Autopilot throttle: cruise fast when far, smoothly decelerate when arriving
           if (distToTarget > 12.0) {
-            throttle = Math.min(1.0, distToTarget / 25.0);
-            activeBoost = distToTarget > 45.0; // Hyper-boost on long interstellar transits!
+            throttle = Math.min(1.0, distToTarget / 24.0);
+            activeBoost = distToTarget > 40.0;
           } else {
-            // Arrived at station: gentle hover and orbital station keeping
             throttle = (distToTarget - 5.0) * 0.12;
             flightState.vx *= 0.92;
             flightState.vz *= 0.92;
           }
         }
       } else {
-        // ─── FREE ROAM NAVIGATION MODE ───
+        // ─── FREE ROAM NAVIGATION ───
         if (keys.forward) throttle += 1.0;
         if (keys.backward) throttle -= 0.6;
         if (keys.left) steer += 1.0;
@@ -875,15 +936,13 @@ export default function Portfolio4KJourney() {
       setIsBoosting(activeBoost);
 
       // Physics Constants
-      const ACCEL = activeBoost ? 78.0 : 36.0;
-      const MAX_SPD = activeBoost ? 46.0 : 24.0;
+      const ACCEL = activeBoost ? 72.0 : 36.0;
+      const MAX_SPD = activeBoost ? 44.0 : 24.0;
       const TURN_RATE = 3.2;
       const DRAG = 0.945;
 
-      // 1. Steering & Yaw Rotation
       flightState.yaw += steer * TURN_RATE * delta;
 
-      // 2. Thrust & Velocity Integration
       if (throttle > 0.05) {
         flightState.vx += Math.sin(flightState.yaw) * throttle * ACCEL * delta;
         flightState.vz += Math.cos(flightState.yaw) * throttle * ACCEL * delta;
@@ -892,7 +951,6 @@ export default function Portfolio4KJourney() {
         flightState.vz += Math.cos(flightState.yaw) * throttle * ACCEL * 0.6 * delta;
       }
 
-      // 3. Inertia & Drag
       flightState.vx *= Math.pow(DRAG, delta * 60);
       flightState.vz *= Math.pow(DRAG, delta * 60);
 
@@ -905,7 +963,6 @@ export default function Portfolio4KJourney() {
       flightState.speed = curSpeed;
       setSpeedKnots(Math.round(curSpeed * 4.2));
 
-      // 4. Position Update & World Boundary Clamping
       flightState.x += flightState.vx * delta;
       flightState.z += flightState.vz * delta;
 
@@ -915,37 +972,42 @@ export default function Portfolio4KJourney() {
       if (flightState.z > WORLD_BOUND) { flightState.z = WORLD_BOUND; flightState.vz = -flightState.vz * 0.6; }
       if (flightState.z < -WORLD_BOUND) { flightState.z = -WORLD_BOUND; flightState.vz = -flightState.vz * 0.6; }
 
-      // 5. Aeronautical Banking & Pitching
       const targetRoll = -steer * 0.42;
       flightState.roll += (targetRoll - flightState.roll) * 0.14;
 
-      const targetPitch = throttle > 0 ? -0.15 : throttle < 0 ? 0.12 : 0;
+      const targetPitch = throttle > 0 ? -0.12 : throttle < 0 ? 0.1 : 0;
       flightState.pitch += (targetPitch - flightState.pitch) * 0.14;
 
-      const hoverY = 1.0 + Math.sin(time * 3.6) * 0.14;
+      const hoverY = 1.0 + Math.sin(time * 3.6) * 0.12;
 
-      // Transform Spaceship Group
       shipGroup.position.set(flightState.x, hoverY, flightState.z);
       shipGroup.rotation.set(flightState.pitch, flightState.yaw, flightState.roll);
 
-      // Engine Thruster Flame Animation (Aligned flush to rear nozzles)
-      const thrustIntensity = Math.min(1.0, (curSpeed / MAX_SPD) + (throttle > 0 ? 0.4 : 0));
-      exhaustLeft.scale.set(1 + thrustIntensity * 0.6, 1 + thrustIntensity * 2.2, 1 + thrustIntensity * 0.6);
-      exhaustRight.scale.copy(exhaustLeft.scale);
-      engineLight.intensity = 4 + thrustIntensity * 16;
-      engineLight.color.setHex(activeBoost ? 0xf59e0b : 0x00f0ff);
-      exhaustMat.color.setHex(activeBoost ? 0xf59e0b : 0x00f0ff);
+      // Jet exhaust scaling (base is anchored at nozzle exit Z=0, flame tip extends backwards along -Z)
+      const thrustIntensity = Math.min(1.0, (curSpeed / MAX_SPD) + (throttle > 0 ? 0.35 : 0.0));
+      const stretchZ = 0.45 + thrustIntensity * 1.35;
+      const stretchRad = 0.8 + thrustIntensity * 0.3;
 
-      // Sound Engine Modulation
+      exhaustLeft.scale.set(stretchRad, stretchRad, stretchZ);
+      exhaustRight.scale.set(stretchRad, stretchRad, stretchZ);
+      innerCoreLeft.scale.set(stretchRad * 0.85, stretchRad * 0.85, stretchZ * 1.05);
+      innerCoreRight.scale.set(stretchRad * 0.85, stretchRad * 0.85, stretchZ * 1.05);
+
+      exhaustMat.color.setHex(activeBoost ? 0xf59e0b : 0x00f0ff);
+      innerCoreMat.color.setHex(activeBoost ? 0xfff7ed : 0xffffff);
+      engineLight.color.setHex(activeBoost ? 0xf59e0b : 0x00f0ff);
+      engineLight.intensity = 0.3 + thrustIntensity * 0.9;
+
+      // Audio engine modulation
       if (audioCtxRef.current && !isMuted) {
         const { engineOsc, engineFilter, engineGain } = audioCtxRef.current;
         const targetFreq = 42 + curSpeed * 4.5 + (activeBoost ? 45 : 0);
         engineOsc.frequency.setTargetAtTime(targetFreq, audioCtxRef.current.ctx.currentTime, 0.08);
         engineFilter.frequency.setTargetAtTime(120 + curSpeed * 15, audioCtxRef.current.ctx.currentTime, 0.08);
-        engineGain.gain.setTargetAtTime(0.04 + (curSpeed / MAX_SPD) * 0.08, audioCtxRef.current.ctx.currentTime, 0.08);
+        engineGain.gain.setTargetAtTime(0.035 + (curSpeed / MAX_SPD) * 0.06, audioCtxRef.current.ctx.currentTime, 0.08);
       }
 
-      // 6. Asteroid Dynamics & Collision Physics
+      // Asteroid collisions
       for (let i = 0; i < asteroids.length; i++) {
         const ast = asteroids[i];
         ast.x += ast.vx * delta;
@@ -973,7 +1035,7 @@ export default function Portfolio4KJourney() {
         }
       }
 
-      // 7. Update Collision Sparks
+      // Spark particles
       for (let i = 0; i < sparkCount; i++) {
         if (sparkLifetimes[i] > 0) {
           sparkLifetimes[i] -= delta;
@@ -986,11 +1048,13 @@ export default function Portfolio4KJourney() {
       }
       sparkGeo.attributes.position.needsUpdate = true;
 
-      // 8. Station Proximity Detection (In Free Roam)
+      // Station rotation & proximity
       for (let i = 0; i < stationMeshes.length; i++) {
         stationMeshes[i].ringMesh.rotation.z += 0.008;
         stationMeshes[i].innerRing.rotation.z -= 0.015;
       }
+      coreOrbMesh.scale.setScalar(1.0 + Math.sin(time * 4.0) * 0.08);
+      beamMat.opacity = 0.45 + Math.sin(time * 5.0) * 0.15;
 
       if (!isAuto) {
         let detectedStation = null;
@@ -1004,10 +1068,12 @@ export default function Portfolio4KJourney() {
         setActiveStation(detectedStation);
       }
 
-      // 9. Camera Smoothing & Tracking
+      // 11. PERFECT CINEMATIC CAMERA FRAMING
+      // Ship is framed in the upper center of the screen, creating clear clearance above the bottom card
       if (cameraMode === 'chase') {
-        const camDistance = 13.0 + (curSpeed / MAX_SPD) * 5.0;
-        const camHeight = 6.2 + (curSpeed / MAX_SPD) * 2.2;
+        const speedRatio = curSpeed / MAX_SPD;
+        const camDistance = (mobile ? 22.0 : 16.5) + speedRatio * 4.5;
+        const camHeight = (mobile ? 8.2 : 6.8) + speedRatio * 1.8;
         const targetCamX = flightState.x - Math.sin(flightState.yaw) * camDistance;
         const targetCamZ = flightState.z - Math.cos(flightState.yaw) * camDistance;
         const targetCamY = hoverY + camHeight;
@@ -1015,31 +1081,29 @@ export default function Portfolio4KJourney() {
         camera.position.x += (targetCamX - camera.position.x) * 0.08;
         camera.position.y += (targetCamY - camera.position.y) * 0.08;
         camera.position.z += (targetCamZ - camera.position.z) * 0.08;
-        camera.lookAt(flightState.x, hoverY + 0.6, flightState.z);
+
+        // Looking slightly down and ahead frames the ship in the upper 40% of the screen
+        camera.lookAt(
+          flightState.x + Math.sin(flightState.yaw) * 5.5,
+          hoverY - 0.7,
+          flightState.z + Math.cos(flightState.yaw) * 5.5
+        );
       } else if (cameraMode === 'isometric') {
-        // Bruno Simon 45° Isometric Trailing View
-        const isoX = flightState.x + 18;
-        const isoY = hoverY + 22;
-        const isoZ = flightState.z + 18;
+        const isoX = flightState.x + 22;
+        const isoY = hoverY + 26;
+        const isoZ = flightState.z + 22;
 
         camera.position.x += (isoX - camera.position.x) * 0.08;
         camera.position.y += (isoY - camera.position.y) * 0.08;
         camera.position.z += (isoZ - camera.position.z) * 0.08;
-        camera.lookAt(flightState.x, hoverY, flightState.z);
+        camera.lookAt(flightState.x, hoverY + 1.0, flightState.z);
       } else {
-        // Top-Down Overview
-        camera.position.set(flightState.x, 55, flightState.z + 0.1);
+        camera.position.set(flightState.x, 65, flightState.z + 0.1);
         camera.lookAt(flightState.x, hoverY, flightState.z);
       }
 
       starField.rotation.y = time * 0.002;
-
-      // Render
-      if (composer) {
-        composer.render();
-      } else {
-        renderer.render(scene, camera);
-      }
+      renderer.render(scene, camera);
 
       animId = requestAnimationFrame(animate);
     };
@@ -1064,7 +1128,6 @@ export default function Portfolio4KJourney() {
       document.removeEventListener('visibilitychange', handleVisibility);
 
       renderer.dispose();
-      if (composer) composer.dispose();
       if (container.contains(renderer.domElement)) {
         container.removeChild(renderer.domElement);
       }
@@ -1097,11 +1160,8 @@ export default function Portfolio4KJourney() {
     const dist = Math.min(maxRadius, Math.hypot(dx, dy));
     const angle = Math.atan2(dy, dx);
 
-    const normX = (Math.cos(angle) * dist) / maxRadius;
-    const normY = (-Math.sin(angle) * dist) / maxRadius;
-
-    touchStateRef.current.vectorX = normX;
-    touchStateRef.current.vectorY = normY;
+    touchStateRef.current.vectorX = (Math.cos(angle) * dist) / maxRadius;
+    touchStateRef.current.vectorY = (-Math.sin(angle) * dist) / maxRadius;
     touchStateRef.current.currentX = touchStateRef.current.startX + Math.cos(angle) * dist;
     touchStateRef.current.currentY = touchStateRef.current.startY + Math.sin(angle) * dist;
   };
@@ -1130,7 +1190,7 @@ export default function Portfolio4KJourney() {
       className="relative w-screen h-screen overflow-hidden select-none bg-[#02040a] text-slate-100 font-sans"
       style={{ fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" }}
     >
-      {/* 3D WebGL Canvas Mount */}
+      {/* 3D WebGL Canvas */}
       <div ref={mountRef} className="absolute inset-0 z-0" />
 
       {/* Loading Overlay */}
@@ -1151,49 +1211,48 @@ export default function Portfolio4KJourney() {
       )}
 
       {/* ═════ Top HUD Navigation Bar ═════ */}
-      <header className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 sm:px-8 py-3 backdrop-blur-md bg-slate-950/70 border-b border-slate-800/80">
-        {/* Left: Return to Main 2D Portfolio & Mode Indicator */}
-        <div className="flex items-center gap-3">
+      <header className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-3 sm:px-8 py-2.5 sm:py-3 backdrop-blur-md bg-slate-950/75 border-b border-slate-800/80">
+        <div className="flex items-center gap-2 sm:gap-3">
           <a
             href="/"
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold no-underline border border-slate-700 bg-slate-900/80 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 shadow-md transition-all active:scale-95"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold no-underline border border-slate-700 bg-slate-900/80 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 shadow-md transition-all active:scale-95"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={15} />
             <span className="hidden sm:inline">Main Portfolio</span>
           </a>
 
           {/* DUAL MODE SWITCHER: AUTO-PLAY TOUR vs FREE ROAM */}
-          <div className="flex items-center p-1 rounded-xl border border-slate-700 bg-slate-900/90 shadow-inner">
+          <div className="flex items-center p-0.5 sm:p-1 rounded-xl border border-slate-700 bg-slate-900/90 shadow-inner">
             <button
               onClick={() => {
                 setNavMode('auto');
                 setIsTourPlaying(true);
                 setTourTimeLeft(8);
               }}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 navMode === 'auto'
                   ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Play size={13} className={navMode === 'auto' ? 'fill-white' : ''} />
-              <span>Auto-Play Tour</span>
+              <Play size={12} className={navMode === 'auto' ? 'fill-white' : ''} />
+              <span>Auto Tour</span>
             </button>
             <button
               onClick={() => setNavMode('free')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 navMode === 'free'
                   ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Rocket size={13} />
+              <Rocket size={12} />
               <span>Free Roam</span>
             </button>
           </div>
         </div>
 
-        {/* Center: Tour Chapter Timeline Selector */}
+        {/* Center: Tour Chapter Timeline Selector (Desktop) */}
         <div className="hidden xl:flex items-center gap-1 p-1 rounded-xl border border-slate-800 bg-slate-950/80 text-xs">
           {chapters.map((ch, idx) => (
             <button
@@ -1217,62 +1276,60 @@ export default function Portfolio4KJourney() {
         </div>
 
         {/* Right: Camera Mode, Audio & Fullscreen */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
           {/* Camera View Selector */}
-          <div className="flex items-center p-1 rounded-xl border border-slate-800 bg-slate-900/80 text-xs">
+          <div className="flex items-center p-0.5 sm:p-1 rounded-xl border border-slate-800 bg-slate-900/80 text-xs">
             <button
               onClick={() => setCameraMode('chase')}
-              className={`px-2 py-1 rounded-lg transition-all ${
+              className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg text-xs transition-all ${
                 cameraMode === 'chase' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-slate-400 hover:text-white'
               }`}
-              title="Third-Person Chase Camera"
+              title="Chase Camera"
             >
               Chase
             </button>
             <button
               onClick={() => setCameraMode('isometric')}
-              className={`px-2 py-1 rounded-lg transition-all ${
+              className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg text-xs transition-all ${
                 cameraMode === 'isometric' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-slate-400 hover:text-white'
               }`}
-              title="Bruno Simon Isometric 45°"
+              title="Isometric 45°"
             >
-              Isometric
+              Iso
             </button>
             <button
               onClick={() => setCameraMode('topDown')}
-              className={`px-2 py-1 rounded-lg transition-all ${
+              className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-lg text-xs transition-all ${
                 cameraMode === 'topDown' ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40' : 'text-slate-400 hover:text-white'
               }`}
-              title="Top-Down Tactical View"
+              title="Top-Down View"
             >
-              Top-Down
+              Top
             </button>
           </div>
 
-          {/* Sound Toggle */}
           <button
             onClick={toggleSound}
-            className={`p-2 rounded-xl border transition-all ${
+            className={`p-1.5 sm:p-2 rounded-xl border transition-all ${
               !isMuted ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
             }`}
             title={isMuted ? 'Enable Sound FX' : 'Mute Sound'}
           >
-            {isMuted ? <VolumeX size={17} /> : <Volume2 size={17} />}
+            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
           </button>
 
-          {/* Fullscreen Toggle */}
           <button
             onClick={toggleFullscreen}
             className="hidden sm:flex p-2 rounded-xl border border-slate-700 bg-slate-900 text-slate-300 hover:text-white transition-all"
             title="Toggle Fullscreen"
           >
-            <Maximize2 size={17} />
+            <Maximize2 size={16} />
           </button>
         </div>
       </header>
 
-      {/* Flight Telemetry Dashboard (Top Left) */}
-      <div className="absolute top-18 sm:top-20 left-4 sm:left-8 z-10 flex flex-col gap-1 p-3 rounded-xl border border-slate-800/80 bg-slate-950/70 backdrop-blur-md text-xs font-mono">
+      {/* Flight Telemetry Dashboard (Desktop only to prevent mobile overlap) */}
+      <div className="hidden sm:flex absolute top-18 left-8 z-10 flex-col gap-1 p-2.5 rounded-xl border border-slate-800/80 bg-slate-950/70 backdrop-blur-md text-xs font-mono">
         <div className="flex items-center justify-between gap-4 text-slate-400">
           <span>MODE:</span>
           <span className={navMode === 'auto' ? 'text-cyan-400 font-bold' : 'text-amber-400 font-bold'}>
@@ -1283,35 +1340,28 @@ export default function Portfolio4KJourney() {
           <span>VELOCITY:</span>
           <span className="text-white font-bold">{speedKnots} KTS</span>
         </div>
-        <div className="flex items-center justify-between gap-4 text-slate-400">
-          <span>THRUSTER:</span>
-          <span className={isBoosting ? 'text-amber-400 font-bold' : 'text-slate-300'}>
-            {isBoosting ? 'HYPER-BOOST' : 'CRUISE'}
-          </span>
-        </div>
       </div>
 
-      {/* ═════ AUTOPILOT TOUR CONTROLLER & CHAPTER MODAL (BOTTOM CENTER) ═════ */}
+      {/* ═════ AUTOPILOT TOUR CONTROLLER & CHAPTER MODAL ═════ */}
       {navMode === 'auto' && activeTourChapter && (
-        <div className="absolute bottom-5 sm:bottom-7 left-1/2 -translate-x-1/2 z-20 w-[94%] sm:w-auto sm:min-w-[560px] max-w-2xl animate-in fade-in slide-in-from-bottom-6">
-          <div className="p-5 sm:p-6 rounded-2xl border border-cyan-500/40 bg-slate-950/90 backdrop-blur-2xl shadow-[0_0_50px_rgba(6,182,212,0.25)] relative overflow-hidden">
-            {/* Ambient Accent Line */}
+        <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 w-[94%] sm:w-auto sm:min-w-[560px] max-w-2xl animate-in fade-in slide-in-from-bottom-4">
+          <div className="p-4 sm:p-5 rounded-2xl border border-cyan-500/40 bg-slate-950/92 backdrop-blur-2xl shadow-[0_0_40px_rgba(6,182,212,0.22)] relative overflow-hidden">
             <div
               className="absolute top-0 left-0 right-0 h-1 transition-all duration-500"
               style={{ background: activeTourChapter.color }}
             />
 
-            {/* Chapter Header */}
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex items-center gap-3">
+            {/* Header */}
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
                 <div
-                  className="w-10 h-10 rounded-xl flex items-center justify-center border text-white flex-shrink-0"
+                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border text-white flex-shrink-0"
                   style={{
                     backgroundColor: `${activeTourChapter.color}25`,
                     borderColor: `${activeTourChapter.color}60`
                   }}
                 >
-                  <activeTourChapter.icon size={22} style={{ color: activeTourChapter.color }} />
+                  <activeTourChapter.icon size={20} style={{ color: activeTourChapter.color }} />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
@@ -1319,44 +1369,53 @@ export default function Portfolio4KJourney() {
                       {activeTourChapter.badge}
                     </span>
                     <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-700 bg-slate-800 text-slate-300">
-                      Chapter {currentChapter + 1} of {chapters.length}
+                      {currentChapter + 1} / {chapters.length}
                     </span>
                   </div>
-                  <h2 className="text-base sm:text-lg font-bold text-white mt-0.5">
+                  <h2 className="text-sm sm:text-base font-bold text-white mt-0.5 line-clamp-1">
                     {activeTourChapter.title}
                   </h2>
                 </div>
               </div>
 
-              {/* Take Control CTA */}
-              <button
-                onClick={() => setNavMode('free')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-amber-400 hover:border-amber-400 text-xs font-medium transition-all"
-                title="Switch to manual flight"
-              >
-                <Rocket size={13} />
-                <span className="hidden sm:inline">Take Controls</span>
-              </button>
+              {/* Mobile collapse toggle or Desktop Take Controls */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => setMobileExpanded(!mobileExpanded)}
+                  className="sm:hidden p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 text-xs"
+                >
+                  {mobileExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+                </button>
+                <button
+                  onClick={() => setNavMode('free')}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-amber-400 hover:border-amber-400 text-xs font-medium transition-all"
+                  title="Switch to manual flight"
+                >
+                  <Rocket size={12} />
+                  <span className="hidden sm:inline">Take Controls</span>
+                </button>
+              </div>
             </div>
 
-            {/* Subtitle & Description */}
-            <p className="text-xs font-semibold text-cyan-300 mt-2">{activeTourChapter.subtitle}</p>
-            <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">{activeTourChapter.desc}</p>
+            {/* Subtitle & Description (Collapsible on Mobile for compact height) */}
+            <p className="text-xs font-semibold text-cyan-300 mt-1.5 line-clamp-1">{activeTourChapter.subtitle}</p>
+            <p className={`text-xs text-slate-300 mt-1 leading-relaxed ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
+              {activeTourChapter.desc}
+            </p>
 
-            {/* Key Telemetry Bullets */}
-            <div className="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5">
+            {/* Metrics (Shown on Desktop or when Mobile is expanded) */}
+            <div className={`mt-2.5 pt-2 border-t border-slate-800/80 space-y-1 ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
               {activeTourChapter.metrics.map((metric, idx) => (
-                <div key={idx} className="flex items-start gap-2 text-xs text-slate-400">
-                  <CheckCircle2 size={14} className="text-cyan-400 flex-shrink-0 mt-0.5" />
+                <div key={idx} className="flex items-start gap-1.5 text-xs text-slate-400">
+                  <CheckCircle2 size={13} className="text-cyan-400 flex-shrink-0 mt-0.5" />
                   <span>{metric}</span>
                 </div>
               ))}
             </div>
 
-            {/* Chapter Controller & Progress Bar */}
-            <div className="mt-4 pt-3 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              {/* Timeline Player Controls */}
-              <div className="flex items-center gap-2">
+            {/* Controls Bar */}
+            <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => {
                     setCurrentChapter((prev) => (prev > 0 ? prev - 1 : chapters.length - 1));
@@ -1365,16 +1424,15 @@ export default function Portfolio4KJourney() {
                   className="p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
                   title="Previous Chapter"
                 >
-                  <SkipBack size={15} />
+                  <SkipBack size={14} />
                 </button>
 
                 <button
                   onClick={() => setIsTourPlaying(!isTourPlaying)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 text-xs font-semibold"
-                  title={isTourPlaying ? 'Pause Tour' : 'Resume Tour'}
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 text-xs font-semibold"
                 >
-                  {isTourPlaying ? <Pause size={14} /> : <Play size={14} className="fill-current" />}
-                  <span>{isTourPlaying ? `Autopilot (${tourTimeLeft}s)` : 'Paused'}</span>
+                  {isTourPlaying ? <Pause size={13} /> : <Play size={13} className="fill-current" />}
+                  <span>{isTourPlaying ? `${tourTimeLeft}s` : 'Paused'}</span>
                 </button>
 
                 <button
@@ -1385,12 +1443,11 @@ export default function Portfolio4KJourney() {
                   className="p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
                   title="Next Chapter"
                 >
-                  <SkipForward size={15} />
+                  <SkipForward size={14} />
                 </button>
               </div>
 
-              {/* Action Buttons */}
-              <div className="flex items-center gap-2 ml-auto">
+              <div className="flex items-center gap-1.5 ml-auto">
                 <a
                   href={profile.resume}
                   download={profile.resumeFilename || 'Mohit_Bellwani_Resume_V13.pdf'}
@@ -1398,7 +1455,7 @@ export default function Portfolio4KJourney() {
                   rel="noreferrer"
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold no-underline border border-slate-700 bg-slate-800 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
                 >
-                  <Download size={14} />
+                  <Download size={13} />
                   <span>Resume (V13)</span>
                 </a>
 
@@ -1409,7 +1466,7 @@ export default function Portfolio4KJourney() {
                   className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all"
                   title="LinkedIn Profile"
                 >
-                  <Linkedin size={15} />
+                  <Linkedin size={14} />
                 </a>
 
                 <a
@@ -1419,7 +1476,7 @@ export default function Portfolio4KJourney() {
                   className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all"
                   title="GitHub Profile"
                 >
-                  <Github size={15} />
+                  <Github size={14} />
                 </a>
               </div>
             </div>
@@ -1427,10 +1484,10 @@ export default function Portfolio4KJourney() {
         </div>
       )}
 
-      {/* ═════ FREE ROAM MODE CONTROLS & HUD ═════ */}
+      {/* ═════ FREE ROAM MODE CONTROLS ═════ */}
       {navMode === 'free' && (
         <>
-          {/* Desktop Keyboard Legend */}
+          {/* Desktop Controls */}
           {!isMobile && (
             <div className="absolute bottom-6 left-8 z-10 p-3 rounded-xl border border-slate-800/80 bg-slate-950/70 backdrop-blur-md text-xs font-mono text-slate-400 flex items-center gap-4">
               <div className="flex items-center gap-1.5">
@@ -1457,32 +1514,32 @@ export default function Portfolio4KJourney() {
             </div>
           )}
 
-          {/* Mobile Virtual Joystick & Boost Buttons */}
+          {/* Mobile Joystick & Boost */}
           {isMobile && (
             <>
               <div
                 onTouchStart={handleJoystickStart}
                 onTouchMove={handleJoystickMove}
                 onTouchEnd={handleJoystickEnd}
-                className="absolute bottom-6 left-6 z-30 w-32 h-32 rounded-full border-2 border-cyan-500/30 bg-slate-950/50 backdrop-blur-md flex items-center justify-center touch-none"
+                className="absolute bottom-6 left-6 z-30 w-28 h-28 rounded-full border-2 border-cyan-500/30 bg-slate-950/50 backdrop-blur-md flex items-center justify-center touch-none"
               >
-                <div className="w-12 h-12 rounded-full bg-cyan-400/40 border border-cyan-400 animate-pulse pointer-events-none" />
-                <span className="absolute -top-6 text-[10px] font-mono text-cyan-400">TOUCH TO FLY</span>
+                <div className="w-10 h-10 rounded-full bg-cyan-400/40 border border-cyan-400 animate-pulse pointer-events-none" />
+                <span className="absolute -top-5 text-[9px] font-mono text-cyan-400">TOUCH TO FLY</span>
               </div>
 
-              <div className="absolute bottom-6 right-6 z-30 flex flex-col gap-3">
+              <div className="absolute bottom-6 right-6 z-30 flex flex-col gap-2.5">
                 <button
                   onTouchStart={() => (touchStateRef.current.boost = true)}
                   onTouchEnd={() => (touchStateRef.current.boost = false)}
-                  className="w-16 h-16 rounded-full border-2 border-amber-400/60 bg-amber-500/20 text-amber-300 font-bold text-xs flex flex-col items-center justify-center active:scale-95 shadow-[0_0_20px_rgba(245,158,11,0.3)]"
+                  className="w-14 h-14 rounded-full border-2 border-amber-400/60 bg-amber-500/20 text-amber-300 font-bold text-xs flex flex-col items-center justify-center active:scale-95 shadow-[0_0_15px_rgba(245,158,11,0.25)]"
                 >
-                  <Zap size={18} />
+                  <Zap size={16} />
                   <span>BOOST</span>
                 </button>
                 <button
                   onTouchStart={() => (touchStateRef.current.brake = true)}
                   onTouchEnd={() => (touchStateRef.current.brake = false)}
-                  className="w-16 h-16 rounded-full border-2 border-red-500/40 bg-red-500/15 text-red-300 font-bold text-xs flex items-center justify-center active:scale-95"
+                  className="w-14 h-14 rounded-full border-2 border-red-500/40 bg-red-500/15 text-red-300 font-bold text-xs flex items-center justify-center active:scale-95"
                 >
                   BRAKE
                 </button>
@@ -1490,25 +1547,25 @@ export default function Portfolio4KJourney() {
             </>
           )}
 
-          {/* Free Roam Station Proximity Modal */}
+          {/* Station Proximity Modal in Free Roam */}
           {activeStation && (
-            <div className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2 z-20 w-[94%] sm:w-auto sm:min-w-[540px] max-w-xl animate-in fade-in slide-in-from-bottom-6">
-              <div className="p-5 sm:p-6 rounded-2xl border border-cyan-500/40 bg-slate-950/90 backdrop-blur-2xl shadow-[0_0_50px_rgba(6,182,212,0.25)] relative overflow-hidden">
+            <div className="absolute bottom-5 sm:bottom-8 left-1/2 -translate-x-1/2 z-20 w-[94%] sm:w-auto sm:min-w-[540px] max-w-xl animate-in fade-in slide-in-from-bottom-4">
+              <div className="p-4 sm:p-5 rounded-2xl border border-cyan-500/40 bg-slate-950/92 backdrop-blur-2xl shadow-[0_0_40px_rgba(6,182,212,0.22)] relative overflow-hidden">
                 <div
                   className="absolute top-0 left-0 right-0 h-1"
                   style={{ background: activeStation.color }}
                 />
 
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
                     <div
-                      className="w-10 h-10 rounded-xl flex items-center justify-center border text-white"
+                      className="w-9 h-9 rounded-xl flex items-center justify-center border text-white"
                       style={{
                         backgroundColor: `${activeStation.color}25`,
                         borderColor: `${activeStation.color}60`
                       }}
                     >
-                      <activeStation.icon size={22} style={{ color: activeStation.color }} />
+                      <activeStation.icon size={20} style={{ color: activeStation.color }} />
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
@@ -1516,7 +1573,7 @@ export default function Portfolio4KJourney() {
                           {activeStation.badge}
                         </span>
                       </div>
-                      <h2 className="text-base sm:text-lg font-bold text-white mt-0.5">
+                      <h2 className="text-sm sm:text-base font-bold text-white mt-0.5 line-clamp-1">
                         {activeStation.title}
                       </h2>
                     </div>
@@ -1526,23 +1583,23 @@ export default function Portfolio4KJourney() {
                     onClick={() => setActiveStation(null)}
                     className="p-1 rounded-lg border border-slate-800 hover:border-slate-600 text-slate-400 hover:text-white"
                   >
-                    <X size={16} />
+                    <X size={15} />
                   </button>
                 </div>
 
-                <p className="text-xs font-semibold text-cyan-300 mt-2">{activeStation.subtitle}</p>
-                <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">{activeStation.desc}</p>
+                <p className="text-xs font-semibold text-cyan-300 mt-1.5">{activeStation.subtitle}</p>
+                <p className="text-xs text-slate-300 mt-1 leading-relaxed">{activeStation.desc}</p>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-800/80 space-y-1.5">
+                <div className="mt-2.5 pt-2 border-t border-slate-800/80 space-y-1">
                   {activeStation.metrics.map((metric, idx) => (
-                    <div key={idx} className="flex items-start gap-2 text-xs text-slate-400">
-                      <CheckCircle2 size={14} className="text-cyan-400 flex-shrink-0 mt-0.5" />
+                    <div key={idx} className="flex items-start gap-1.5 text-xs text-slate-400">
+                      <CheckCircle2 size={13} className="text-cyan-400 flex-shrink-0 mt-0.5" />
                       <span>{metric}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-3">
+                <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
                   <span className="text-[11px] text-slate-500 font-mono hidden sm:inline">
                     DOCK ENGAGED • ELEVATION HOLD
                   </span>
@@ -1555,7 +1612,7 @@ export default function Portfolio4KJourney() {
                       rel="noreferrer"
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold no-underline border border-slate-700 bg-slate-800 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
                     >
-                      <Download size={14} />
+                      <Download size={13} />
                       <span>Resume (V13)</span>
                     </a>
 
@@ -1566,7 +1623,7 @@ export default function Portfolio4KJourney() {
                       className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all"
                       title="LinkedIn Profile"
                     >
-                      <Linkedin size={15} />
+                      <Linkedin size={14} />
                     </a>
 
                     <a
@@ -1576,7 +1633,7 @@ export default function Portfolio4KJourney() {
                       className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all"
                       title="GitHub Profile"
                     >
-                      <Github size={15} />
+                      <Github size={14} />
                     </a>
                   </div>
                 </div>

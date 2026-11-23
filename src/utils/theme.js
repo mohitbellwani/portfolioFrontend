@@ -7,17 +7,17 @@ export const getThemeClasses = (isDark) => ({
   cardBgMuted: isDark ? 'bg-[#0b0e17]/65' : 'bg-[#ede7db]/70',
 
   // Text
-  text: isDark ? 'text-[#f1f5f9]' : 'text-[#1a1a2e]',
-  textHeader: isDark ? 'text-[#f8fafc]' : 'text-[#1a1a2e]',
-  textMuted: isDark ? 'text-[#64748b]' : 'text-[#7a7a96]',
-  textSecondary: isDark ? 'text-[#94a3b8]' : 'text-[#4a4a6a]',
+  text: isDark ? 'text-[#f8fafc]' : 'text-[#0f172a]',
+  textHeader: isDark ? 'text-white' : 'text-[#0f172a]',
+  textMuted: isDark ? 'text-[#94a3b8]' : 'text-[#1e293b] font-medium',
+  textSecondary: isDark ? 'text-[#cbd5e1]' : 'text-[#0f172a]',
 
   // Accent (Cyan/Electric Blue in Dark, Warm Amber/Gold in Light)
-  accent: isDark ? 'text-[#00e5ff]' : 'text-[#d97706]',
-  accentLight: isDark ? 'text-[#38bdf8]' : 'text-[#f59e0b]',
+  accent: isDark ? 'text-[#00e5ff]' : 'text-[#b45309]',
+  accentLight: isDark ? 'text-[#38bdf8]' : 'text-[#b45309]',
   accentBg: isDark ? 'bg-[#0284c7]' : 'bg-[#d97706]',
   accentBgLight: isDark ? 'bg-[#00e5ff]/10' : 'bg-[#d97706]/10',
-  accentNeon: isDark ? 'text-[#00e5ff]' : 'text-[#f59e0b]',
+  accentNeon: isDark ? 'text-[#00e5ff]' : 'text-[#b45309]',
   accentGlow: isDark ? 'shadow-[0_0_24px_rgba(0,229,255,0.2)]' : 'shadow-[0_0_20px_rgba(245,158,11,0.25)]',
 
   // Status Colors
