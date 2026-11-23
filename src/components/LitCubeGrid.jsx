@@ -118,7 +118,8 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = isDark ? 1.35 : 1.15;
+    // Dark: reduced by ~12% to eliminate glare blowout; Light: boosted by 5% for warm balance
+    renderer.toneMappingExposure = isDark ? 1.19 : 1.21;
 
     // Post-processing Effect Composer with Bloom
     let composer = null;
@@ -129,13 +130,13 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       composer.addPass(renderPass);
 
       // In Light Mode, threshold MUST be > 1.0 so the light background never blooms!
-      const bloomThreshold = isDark ? 0.68 : 1.05;
-      const bloomStrength = isDark ? bloomIntensity : bloomIntensity * 0.55;
+      const bloomThreshold = isDark ? 0.72 : 1.05;
+      const bloomStrength = isDark ? bloomIntensity * 0.88 : bloomIntensity * 0.58;
 
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(width, height),
         bloomStrength,
-        isDark ? 0.42 : 0.35,
+        isDark ? 0.38 : 0.35,
         bloomThreshold
       );
       composer.addPass(bloomPass);
@@ -212,23 +213,23 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     instancedMesh.instanceMatrix.needsUpdate = true;
     if (instancedMesh.instanceColor) instancedMesh.instanceColor.needsUpdate = true;
 
-    // Lighting Setup
+    // Lighting Setup: Dark lowered by 10-15% (smooth classy blue), Light boosted by 5%
     const ambientLight = new THREE.AmbientLight(
       isDark ? 0x070b16 : 0xfef3c7,
-      isDark ? 0.95 : 1.3
+      isDark ? 0.88 : 1.365
     );
     scene.add(ambientLight);
 
     const dirLight1 = new THREE.DirectionalLight(
       isDark ? 0x38bdf8 : 0xffedd5,
-      isDark ? 1.5 : 1.4
+      isDark ? 1.32 : 1.47
     );
     dirLight1.position.set(-14, 24, 14);
     scene.add(dirLight1);
 
     const dirLight2 = new THREE.DirectionalLight(
       isDark ? 0x818cf8 : 0xbfdbfe,
-      isDark ? 0.85 : 0.7
+      isDark ? 0.75 : 0.735
     );
     dirLight2.position.set(14, 12, -14);
     scene.add(dirLight2);
@@ -236,7 +237,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     // Hero Point Light that follows the active elevated cube
     const heroPointLight = new THREE.PointLight(
       isDark ? 0x93c5fd : 0xf59e0b,
-      isDark ? 24 : 18,
+      isDark ? 21.0 : 18.9,
       9.0,
       1.7
     );
@@ -407,15 +408,15 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         // 4. Color modulation matching Franky Hung's Lit Cube Grid
         if (isDark) {
           if (distToCursor < 0.95) {
-            // Active Center Cube: Blinding White Bloom
-            tempColor.setRGB(2.6, 2.7, 3.0);
+            // Active Center Cube: Balanced Luminous Cyan/White (reduced by 12% to eliminate glare blowout)
+            tempColor.setRGB(2.28, 2.37, 2.64);
           } else if (distToCursor < HOVER_RADIUS) {
-            // Surrounding lit cubes: neon cyan/indigo gradient with bloom falloff
+            // Surrounding lit cubes: neon cyan/indigo gradient with balanced falloff (-12% glare)
             const ratio = (distToCursor - 0.95) / (HOVER_RADIUS - 0.95);
             const intensity = Math.pow(1 - ratio, 1.6);
-            tempColor.r = THREE.MathUtils.lerp(0.04, 0.25, intensity);
-            tempColor.g = THREE.MathUtils.lerp(0.065, 0.65, intensity);
-            tempColor.b = THREE.MathUtils.lerp(0.12, 1.45, intensity);
+            tempColor.r = THREE.MathUtils.lerp(0.04, 0.22, intensity);
+            tempColor.g = THREE.MathUtils.lerp(0.065, 0.57, intensity);
+            tempColor.b = THREE.MathUtils.lerp(0.12, 1.28, intensity);
           } else {
             // Resting background cubes: deep obsidian / midnight navy
             const waveGlow = Math.max(0, ambientWave * 0.04);
@@ -426,10 +427,10 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
             );
           }
         } else {
-          // Light Mode: Clean Warm Alabaster Ceramic with Golden Amber Solar Crest
+          // Light Mode: Clean Warm Alabaster Ceramic with Golden Amber Solar Crest (+5% illumination balance)
           if (distToCursor < 0.95) {
-            // Active Center Cube in Light Mode: Solar Golden-Amber with HDR Bloom
-            tempColor.setRGB(1.4, 1.05, 0.35);
+            // Active Center Cube in Light Mode: Solar Golden-Amber (+5% intensity boost)
+            tempColor.setRGB(1.47, 1.10, 0.37);
           } else if (distToCursor < HOVER_RADIUS) {
             const ratio = (distToCursor - 0.95) / (HOVER_RADIUS - 0.95);
             const intensity = Math.pow(1 - ratio, 1.4);
