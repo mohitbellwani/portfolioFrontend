@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useMemo } from 'react';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import {
@@ -16,6 +16,9 @@ import {
   Linkedin,
   Github,
   Maximize2,
+  Minimize2,
+  ArrowRightToLine,
+  ArrowLeftToLine,
   ExternalLink,
   Shield,
   GraduationCap,
@@ -186,6 +189,24 @@ export default function Portfolio4KJourney() {
       ]
     }
   ];
+
+  // Dynamic Side Positioning & Opacity Management
+  const [userPreferredSide, setUserPreferredSide] = useState(null); // 'left' | 'right' | null (auto)
+  const [isCardMinimized, setIsCardMinimized] = useState(false);
+
+  // Dynamic side calculation:
+  // When destination/station is on the left (x < -10), place card on the RIGHT
+  // When destination/station is on the right (x > 10), place card on the LEFT
+  // Otherwise default to left, keeping the entire center flight path 100% open for the ship!
+  const dynamicSide = useMemo(() => {
+    if (userPreferredSide) return userPreferredSide;
+    const targetCoord = navMode === 'auto'
+      ? chapters[currentChapter]?.coord
+      : activeStation?.coord;
+    if (!targetCoord) return 'left';
+    if (targetCoord.x < -10) return 'right';
+    return 'left';
+  }, [userPreferredSide, navMode, currentChapter, activeStation]);
 
   // Procedural Web Audio Synthesizer
   const initAudio = () => {
@@ -1328,8 +1349,8 @@ export default function Portfolio4KJourney() {
         </div>
       </header>
 
-      {/* Flight Telemetry Dashboard (Desktop only to prevent mobile overlap) */}
-      <div className="hidden sm:flex absolute top-18 left-8 z-10 flex-col gap-1 p-2.5 rounded-xl border border-slate-800/80 bg-slate-950/70 backdrop-blur-md text-xs font-mono">
+      {/* Flight Telemetry Dashboard (Desktop only, 50% opaque glass) */}
+      <div className="hidden sm:flex absolute top-18 left-8 z-10 flex-col gap-1 p-2.5 rounded-xl border border-slate-800/80 bg-slate-950/50 backdrop-blur-xl text-xs font-mono shadow-md">
         <div className="flex items-center justify-between gap-4 text-slate-400">
           <span>MODE:</span>
           <span className={navMode === 'auto' ? 'text-cyan-400 font-bold' : 'text-amber-400 font-bold'}>
@@ -1342,10 +1363,15 @@ export default function Portfolio4KJourney() {
         </div>
       </div>
 
-      {/* ═════ AUTOPILOT TOUR CONTROLLER & CHAPTER MODAL ═════ */}
+      {/* ═════ AUTOPILOT TOUR CONTROLLER & DYNAMIC SIDE CARD ═════ */}
+      {/* 50% opaque glass, positioned dynamically on left or right to keep flight path & ship completely unobstructed */}
       {navMode === 'auto' && activeTourChapter && (
-        <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 w-[94%] sm:w-auto sm:min-w-[560px] max-w-2xl animate-in fade-in slide-in-from-bottom-4">
-          <div className="p-4 sm:p-5 rounded-2xl border border-cyan-500/40 bg-slate-950/92 backdrop-blur-2xl shadow-[0_0_40px_rgba(6,182,212,0.22)] relative overflow-hidden">
+        <div
+          className={`absolute z-20 transition-all duration-500 ease-out bottom-3 left-3 right-3 sm:bottom-6 sm:w-[430px] sm:max-w-[430px] ${
+            dynamicSide === 'left' ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'
+          }`}
+        >
+          <div className="p-4 sm:p-5 rounded-2xl border border-cyan-500/35 bg-slate-950/50 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.55)] relative overflow-hidden transition-all duration-300">
             <div
               className="absolute top-0 left-0 right-0 h-1 transition-all duration-500"
               style={{ background: activeTourChapter.color }}
@@ -1357,8 +1383,8 @@ export default function Portfolio4KJourney() {
                 <div
                   className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border text-white flex-shrink-0"
                   style={{
-                    backgroundColor: `${activeTourChapter.color}25`,
-                    borderColor: `${activeTourChapter.color}60`
+                    backgroundColor: `${activeTourChapter.color}20`,
+                    borderColor: `${activeTourChapter.color}50`
                   }}
                 >
                   <activeTourChapter.icon size={20} style={{ color: activeTourChapter.color }} />
@@ -1368,7 +1394,7 @@ export default function Portfolio4KJourney() {
                     <span className="text-[10px] font-mono tracking-widest uppercase text-cyan-400">
                       {activeTourChapter.badge}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-700 bg-slate-800 text-slate-300">
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-700/60 bg-slate-900/60 text-slate-300">
                       {currentChapter + 1} / {chapters.length}
                     </span>
                   </div>
@@ -1378,108 +1404,178 @@ export default function Portfolio4KJourney() {
                 </div>
               </div>
 
-              {/* Mobile collapse toggle or Desktop Take Controls */}
-              <div className="flex items-center gap-1.5">
+              {/* Action Controls: Dock flip, Minimize, Free Flight */}
+              <div className="flex items-center gap-1">
+                {/* Flip Dock Side (Desktop only) */}
                 <button
-                  onClick={() => setMobileExpanded(!mobileExpanded)}
-                  className="sm:hidden p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 text-xs"
+                  onClick={() => setUserPreferredSide(dynamicSide === 'left' ? 'right' : 'left')}
+                  className="hidden sm:flex p-1.5 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 hover:text-cyan-300 hover:border-cyan-500/40 text-xs transition-all"
+                  title={`Dock to ${dynamicSide === 'left' ? 'right' : 'left'} side`}
                 >
-                  {mobileExpanded ? <ChevronDown size={14} /> : <ChevronUp size={14} />}
+                  {dynamicSide === 'left' ? <ArrowRightToLine size={13} /> : <ArrowLeftToLine size={13} />}
                 </button>
+
+                {/* Minimize / Expand Toggle */}
+                <button
+                  onClick={() => setIsCardMinimized(!isCardMinimized)}
+                  className="p-1.5 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 hover:text-white text-xs transition-all"
+                  title={isCardMinimized ? 'Expand details' : 'Minimize card'}
+                >
+                  {isCardMinimized ? <Maximize2 size={13} /> : <Minimize2 size={13} />}
+                </button>
+
+                {/* Switch to Free Roam */}
                 <button
                   onClick={() => setNavMode('free')}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-amber-400 hover:border-amber-400 text-xs font-medium transition-all"
-                  title="Switch to manual flight"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 hover:text-amber-400 hover:border-amber-400 text-xs font-medium transition-all"
+                  title="Take manual flight controls"
                 >
                   <Rocket size={12} />
-                  <span className="hidden sm:inline">Take Controls</span>
+                  <span className="hidden sm:inline">Fly</span>
                 </button>
               </div>
             </div>
 
-            {/* Subtitle & Description (Collapsible on Mobile for compact height) */}
-            <p className="text-xs font-semibold text-cyan-300 mt-1.5 line-clamp-1">{activeTourChapter.subtitle}</p>
-            <p className={`text-xs text-slate-300 mt-1 leading-relaxed ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
-              {activeTourChapter.desc}
-            </p>
-
-            {/* Metrics (Shown on Desktop or when Mobile is expanded) */}
-            <div className={`mt-2.5 pt-2 border-t border-slate-800/80 space-y-1 ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
-              {activeTourChapter.metrics.map((metric, idx) => (
-                <div key={idx} className="flex items-start gap-1.5 text-xs text-slate-400">
-                  <CheckCircle2 size={13} className="text-cyan-400 flex-shrink-0 mt-0.5" />
-                  <span>{metric}</span>
+            {/* Minimized View: Ultra-Compact One-Liner */}
+            {isCardMinimized ? (
+              <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <button
+                    onClick={() => {
+                      setCurrentChapter((prev) => (prev > 0 ? prev - 1 : chapters.length - 1));
+                      setTourTimeLeft(9);
+                    }}
+                    className="p-1 rounded-md border border-slate-700/60 bg-slate-900/60 text-slate-300 hover:text-white"
+                    title="Previous Chapter"
+                  >
+                    <SkipBack size={12} />
+                  </button>
+                  <button
+                    onClick={() => setIsTourPlaying(!isTourPlaying)}
+                    className="flex items-center gap-1 px-2 py-1 rounded-md border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 text-xs font-semibold"
+                  >
+                    {isTourPlaying ? <Pause size={11} /> : <Play size={11} className="fill-current" />}
+                    <span>{isTourPlaying ? `${tourTimeLeft}s` : 'Paused'}</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      setCurrentChapter((prev) => (prev + 1) % chapters.length);
+                      setTourTimeLeft(9);
+                    }}
+                    className="p-1 rounded-md border border-slate-700/60 bg-slate-900/60 text-slate-300 hover:text-white"
+                    title="Next Chapter"
+                  >
+                    <SkipForward size={12} />
+                  </button>
                 </div>
-              ))}
-            </div>
 
-            {/* Controls Bar */}
-            <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => {
-                    setCurrentChapter((prev) => (prev > 0 ? prev - 1 : chapters.length - 1));
-                    setTourTimeLeft(9);
-                  }}
-                  className="p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
-                  title="Previous Chapter"
-                >
-                  <SkipBack size={14} />
-                </button>
-
-                <button
-                  onClick={() => setIsTourPlaying(!isTourPlaying)}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 text-xs font-semibold"
-                >
-                  {isTourPlaying ? <Pause size={13} /> : <Play size={13} className="fill-current" />}
-                  <span>{isTourPlaying ? `${tourTimeLeft}s` : 'Paused'}</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setCurrentChapter((prev) => (prev + 1) % chapters.length);
-                    setTourTimeLeft(9);
-                  }}
-                  className="p-1.5 rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-white"
-                  title="Next Chapter"
-                >
-                  <SkipForward size={14} />
-                </button>
-              </div>
-
-              <div className="flex items-center gap-1.5 ml-auto">
                 <a
                   href={profile.resume}
                   download={profile.resumeFilename || 'Mohit_Bellwani_Resume_V13.pdf'}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold no-underline border border-slate-700 bg-slate-800 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold no-underline border border-slate-700/60 bg-slate-800/60 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
                 >
-                  <Download size={13} />
-                  <span>Resume (V13)</span>
-                </a>
-
-                <a
-                  href={profile.linkedin}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all"
-                  title="LinkedIn Profile"
-                >
-                  <Linkedin size={14} />
-                </a>
-
-                <a
-                  href={profile.github}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all"
-                  title="GitHub Profile"
-                >
-                  <Github size={14} />
+                  <Download size={11} />
+                  <span>Resume</span>
                 </a>
               </div>
-            </div>
+            ) : (
+              <>
+                {/* Subtitle & Description */}
+                <p className="text-xs font-semibold text-cyan-300 mt-1.5 line-clamp-1">{activeTourChapter.subtitle}</p>
+                <p className={`text-xs text-slate-300 mt-1 leading-relaxed ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
+                  {activeTourChapter.desc}
+                </p>
+
+                {/* Metrics */}
+                <div className={`mt-2.5 pt-2 border-t border-slate-800/80 space-y-1 ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
+                  {activeTourChapter.metrics.map((metric, idx) => (
+                    <div key={idx} className="flex items-start gap-1.5 text-xs text-slate-300">
+                      <CheckCircle2 size={13} className="text-cyan-400 flex-shrink-0 mt-0.5" />
+                      <span>{metric}</span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Mobile Expand / Collapse Chevron */}
+                <button
+                  onClick={() => setMobileExpanded(!mobileExpanded)}
+                  className="sm:hidden w-full mt-2 py-1 flex items-center justify-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300 border-t border-slate-800/60"
+                >
+                  <span>{mobileExpanded ? 'Hide Details' : 'View Achievements'}</span>
+                  {mobileExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+                </button>
+
+                {/* Controls Bar */}
+                <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      onClick={() => {
+                        setCurrentChapter((prev) => (prev > 0 ? prev - 1 : chapters.length - 1));
+                        setTourTimeLeft(9);
+                      }}
+                      className="p-1.5 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 hover:text-white"
+                      title="Previous Chapter"
+                    >
+                      <SkipBack size={14} />
+                    </button>
+
+                    <button
+                      onClick={() => setIsTourPlaying(!isTourPlaying)}
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/20 text-cyan-300 hover:bg-cyan-500/30 text-xs font-semibold"
+                    >
+                      {isTourPlaying ? <Pause size={13} /> : <Play size={13} className="fill-current" />}
+                      <span>{isTourPlaying ? `${tourTimeLeft}s` : 'Paused'}</span>
+                    </button>
+
+                    <button
+                      onClick={() => {
+                        setCurrentChapter((prev) => (prev + 1) % chapters.length);
+                        setTourTimeLeft(9);
+                      }}
+                      className="p-1.5 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 hover:text-white"
+                      title="Next Chapter"
+                    >
+                      <SkipForward size={14} />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 ml-auto">
+                    <a
+                      href={profile.resume}
+                      download={profile.resumeFilename || 'Mohit_Bellwani_Resume_V13.pdf'}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold no-underline border border-slate-700/60 bg-slate-800/60 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
+                    >
+                      <Download size={13} />
+                      <span>Resume (V13)</span>
+                    </a>
+
+                    <a
+                      href={profile.linkedin}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-1.5 rounded-lg border border-slate-700/60 bg-slate-800/60 text-slate-300 hover:text-white transition-all"
+                      title="LinkedIn Profile"
+                    >
+                      <Linkedin size={14} />
+                    </a>
+
+                    <a
+                      href={profile.github}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="p-1.5 rounded-lg border border-slate-700/60 bg-slate-800/60 text-slate-300 hover:text-white transition-all"
+                      title="GitHub Profile"
+                    >
+                      <Github size={14} />
+                    </a>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
@@ -1487,18 +1583,18 @@ export default function Portfolio4KJourney() {
       {/* ═════ FREE ROAM MODE CONTROLS ═════ */}
       {navMode === 'free' && (
         <>
-          {/* Desktop Controls */}
+          {/* Desktop Controls (Centered Bottom Floating Pill) */}
           {!isMobile && (
-            <div className="absolute bottom-6 left-8 z-10 p-3 rounded-xl border border-slate-800/80 bg-slate-950/70 backdrop-blur-md text-xs font-mono text-slate-400 flex items-center gap-4">
+            <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 p-2.5 px-4 rounded-full border border-slate-700/60 bg-slate-950/50 backdrop-blur-xl text-xs font-mono text-slate-300 flex items-center gap-4 shadow-lg pointer-events-auto">
               <div className="flex items-center gap-1.5">
-                <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-200">W</span>
-                <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-200">A</span>
-                <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-200">S</span>
-                <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-200">D</span>
+                <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-800/80 text-slate-200">W</span>
+                <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-800/80 text-slate-200">A</span>
+                <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-800/80 text-slate-200">S</span>
+                <span className="px-1.5 py-0.5 rounded border border-slate-700 bg-slate-800/80 text-slate-200">D</span>
                 <span className="text-slate-300 ml-1">Fly & Steer</span>
               </div>
-              <div className="flex items-center gap-1.5 border-l border-slate-700 pl-4">
-                <span className="px-2 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-200">SPACE</span>
+              <div className="flex items-center gap-1.5 border-l border-slate-700/80 pl-4">
+                <span className="px-2 py-0.5 rounded border border-slate-700 bg-slate-800/80 text-slate-200">SPACE</span>
                 <span className="text-amber-400 font-bold">Hyper-Boost</span>
               </div>
               <button
@@ -1507,7 +1603,7 @@ export default function Portfolio4KJourney() {
                   setIsTourPlaying(true);
                   setTourTimeLeft(8);
                 }}
-                className="ml-2 text-cyan-400 hover:underline"
+                className="ml-2 text-cyan-400 hover:underline font-sans font-medium"
               >
                 Resume Tour →
               </button>
@@ -1547,10 +1643,14 @@ export default function Portfolio4KJourney() {
             </>
           )}
 
-          {/* Station Proximity Modal in Free Roam */}
+          {/* Station Proximity Modal in Free Roam (50% opaque glass, docked to side) */}
           {activeStation && (
-            <div className="absolute bottom-5 sm:bottom-8 left-1/2 -translate-x-1/2 z-20 w-[94%] sm:w-auto sm:min-w-[540px] max-w-xl animate-in fade-in slide-in-from-bottom-4">
-              <div className="p-4 sm:p-5 rounded-2xl border border-cyan-500/40 bg-slate-950/92 backdrop-blur-2xl shadow-[0_0_40px_rgba(6,182,212,0.22)] relative overflow-hidden">
+            <div
+              className={`absolute z-20 transition-all duration-500 ease-out bottom-3 left-3 right-3 sm:bottom-6 sm:w-[430px] sm:max-w-[430px] ${
+                dynamicSide === 'left' ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'
+              }`}
+            >
+              <div className="p-4 sm:p-5 rounded-2xl border border-cyan-500/35 bg-slate-950/50 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.55)] relative overflow-hidden">
                 <div
                   className="absolute top-0 left-0 right-0 h-1"
                   style={{ background: activeStation.color }}
@@ -1561,8 +1661,8 @@ export default function Portfolio4KJourney() {
                     <div
                       className="w-9 h-9 rounded-xl flex items-center justify-center border text-white"
                       style={{
-                        backgroundColor: `${activeStation.color}25`,
-                        borderColor: `${activeStation.color}60`
+                        backgroundColor: `${activeStation.color}20`,
+                        borderColor: `${activeStation.color}50`
                       }}
                     >
                       <activeStation.icon size={20} style={{ color: activeStation.color }} />
@@ -1579,12 +1679,22 @@ export default function Portfolio4KJourney() {
                     </div>
                   </div>
 
-                  <button
-                    onClick={() => setActiveStation(null)}
-                    className="p-1 rounded-lg border border-slate-800 hover:border-slate-600 text-slate-400 hover:text-white"
-                  >
-                    <X size={15} />
-                  </button>
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={() => setUserPreferredSide(dynamicSide === 'left' ? 'right' : 'left')}
+                      className="hidden sm:flex p-1 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-300 hover:text-cyan-300"
+                      title="Dock to opposite side"
+                    >
+                      {dynamicSide === 'left' ? <ArrowRightToLine size={13} /> : <ArrowLeftToLine size={13} />}
+                    </button>
+                    <button
+                      onClick={() => setActiveStation(null)}
+                      className="p-1 rounded-lg border border-slate-700/60 bg-slate-900/60 text-slate-400 hover:text-white"
+                      title="Dismiss"
+                    >
+                      <X size={15} />
+                    </button>
+                  </div>
                 </div>
 
                 <p className="text-xs font-semibold text-cyan-300 mt-1.5">{activeStation.subtitle}</p>
@@ -1592,15 +1702,15 @@ export default function Portfolio4KJourney() {
 
                 <div className="mt-2.5 pt-2 border-t border-slate-800/80 space-y-1">
                   {activeStation.metrics.map((metric, idx) => (
-                    <div key={idx} className="flex items-start gap-1.5 text-xs text-slate-400">
+                    <div key={idx} className="flex items-start gap-1.5 text-xs text-slate-300">
                       <CheckCircle2 size={13} className="text-cyan-400 flex-shrink-0 mt-0.5" />
                       <span>{metric}</span>
                     </div>
                   ))}
                 </div>
 
-                <div className="mt-3 pt-2.5 border-t border-slate-800 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-500 font-mono hidden sm:inline">
+                <div className="mt-3 pt-2.5 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                  <span className="text-[11px] text-slate-400 font-mono hidden sm:inline">
                     DOCK ENGAGED • ELEVATION HOLD
                   </span>
 
@@ -1610,7 +1720,7 @@ export default function Portfolio4KJourney() {
                       download={profile.resumeFilename || 'Mohit_Bellwani_Resume_V13.pdf'}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold no-underline border border-slate-700 bg-slate-800 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold no-underline border border-slate-700/60 bg-slate-800/60 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
                     >
                       <Download size={13} />
                       <span>Resume (V13)</span>
@@ -1620,7 +1730,7 @@ export default function Portfolio4KJourney() {
                       href={profile.linkedin}
                       target="_blank"
                       rel="noreferrer"
-                      className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all"
+                      className="p-1.5 rounded-lg border border-slate-700/60 bg-slate-800/60 text-slate-300 hover:text-white transition-all"
                       title="LinkedIn Profile"
                     >
                       <Linkedin size={14} />
@@ -1630,7 +1740,7 @@ export default function Portfolio4KJourney() {
                       href={profile.github}
                       target="_blank"
                       rel="noreferrer"
-                      className="p-1.5 rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white transition-all"
+                      className="p-1.5 rounded-lg border border-slate-700/60 bg-slate-800/60 text-slate-300 hover:text-white transition-all"
                       title="GitHub Profile"
                     >
                       <Github size={14} />
