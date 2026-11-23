@@ -184,7 +184,7 @@ export default function PortfolioPage() {
 
   return (
     <div
-      className={`w-full max-w-full overflow-x-hidden min-h-screen ${theme.bg} ${theme.text} transition-colors duration-500`}
+      className={`w-full max-w-full overflow-x-hidden min-h-screen ${theme.text} transition-colors duration-500 relative`}
       style={{ fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" }}
     >
       {/* Interactive 3D Lit Cube Grid Background inspired by Franky Hung */}

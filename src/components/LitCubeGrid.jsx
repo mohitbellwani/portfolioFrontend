@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState, useImperativeHandle, forwardRef } from 'react';
+import React, { useRef, useEffect, useImperativeHandle, forwardRef } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -9,16 +9,13 @@ import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 /**
  * LitCubeGrid
  *
- * Ultra-high-performance 3D interactive isometric Lit Cube Grid inspired by @FrankyHungDev.
- * Features:
- * - Single THREE.InstancedMesh with 1 draw call (60+ FPS on 4K displays).
- * - Real-time distance-based elevation spring physics.
- * - Active cube blinding-white bloom emission + surrounding electric cyan/violet radial gradient.
- * - Dynamic PointLight casting physical specular highlights on neighboring beveled cube faces.
- * - UnrealBloomPass post-processing for radiant neon glow aura.
- * - Propagating ripple shockwaves on click/tap/touch.
- * - Multiple camera angles (Isometric 45°, Top-Down Matrix, Horizon Skyline).
- * - Dark & Light mode support.
+ * Full-page 3D interactive isometric Lit Cube Grid inspired by @FrankyHungDev.
+ * Engineered for:
+ * 1. 100% full-screen edge-to-edge coverage across all aspect ratios (mobile portrait, desktop, 4K ultrawide).
+ * 2. High-performance InstancedMesh (1 single draw call, 60+ FPS on mobile & 4K).
+ * 3. Mobile-friendly: passive touch gestures that preserve natural scrolling while illuminating cubes.
+ * 4. Proper Light Mode: warm alabaster ceramic cubes, soft directional shadows, and HDR golden amber bloom without washing out.
+ * 5. Scroll responsiveness: subtle scroll-driven wave ripple connecting the background to user browsing.
  */
 const LitCubeGrid = forwardRef(function LitCubeGrid(
   {
@@ -29,8 +26,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     bloomIntensity = 1.35,
     waveSpeed = 1.0,
     className = '',
-    style = {},
-    onTriggerShockwave = null
+    style = {}
   },
   ref
 ) {
@@ -38,7 +34,6 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
   const canvasRef = useRef(null);
   const triggerRippleRef = useRef(null);
 
-  // Expose triggerShockwave to parent via ref
   useImperativeHandle(ref, () => ({
     triggerShockwave: (localX = 0, localZ = 0) => {
       if (triggerRippleRef.current) {
@@ -51,43 +46,61 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    // Viewport-based grid density
-    const width = window.innerWidth;
+    let width = window.innerWidth;
+    let height = window.innerHeight;
     const isMobile = width < 768;
     const is4K = width >= 2560;
 
-    // Grid dimensions
-    const GRID_SIZE = isMobile ? 22 : is4K ? 38 : 32;
+    // Grid dimension sized generously so it stretches beyond the viewport frustum in all directions
+    // 32 on mobile portrait, 48 on desktop, 54 on 4K ultrawide
+    const GRID_SIZE = isMobile ? 32 : is4K ? 54 : 48;
     const CUBE_SIZE = 0.88;
     const CUBE_HEIGHT = 2.4;
     const SPACING = 1.0;
     const TOTAL_COUNT = GRID_SIZE * GRID_SIZE;
 
-    // Scene & Background
+    // Scene & Background: perfectly matched to portfolio themes
     const scene = new THREE.Scene();
-    const bgColor = new THREE.Color(isDark ? '#030712' : '#f8fafc');
+    const bgColor = new THREE.Color(isDark ? '#08090e' : '#f5f0e8');
     scene.background = bgColor;
 
-    // Camera setup based on cameraAngle prop
-    const aspect = window.innerWidth / window.innerHeight;
-    const camera = new THREE.PerspectiveCamera(38, aspect, 0.1, 160);
+    // Camera setup with dynamic aspect framing to guarantee edge-to-edge coverage
+    const aspect = width / height;
+    const camera = new THREE.PerspectiveCamera(36, aspect, 0.1, 180);
 
-    const updateCameraPreset = (angle) => {
-      if (angle === 'topDown') {
-        camera.position.set(0, 24, 0.01);
+    const updateCameraFraming = (w, h) => {
+      const asp = w / h;
+      camera.aspect = asp;
+      if (cameraAngle === 'topDown') {
+        camera.fov = asp < 1.0 ? 50 : 38;
+        camera.position.set(0, 26, 0.01);
         camera.lookAt(0, 0, 0);
-      } else if (angle === 'horizon') {
-        camera.position.set(0, 5, 24);
-        camera.lookAt(0, 0.5, 0);
+      } else if (cameraAngle === 'horizon') {
+        camera.fov = asp < 1.0 ? 46 : 36;
+        camera.position.set(0, 4.5, 23);
+        camera.lookAt(0, 0.4, 0);
       } else {
-        // Isometric 45° (Classic Franky Hung diagonal view)
-        camera.position.set(0, 16.5, 21);
+        // Isometric 45° view
+        if (asp < 1.0) {
+          // Mobile portrait: adjust FOV & position so vertical height is fully covered
+          camera.fov = 44;
+          camera.position.set(0, 18, 22);
+        } else if (asp > 2.0) {
+          // Ultrawide
+          camera.fov = 34;
+          camera.position.set(0, 15, 19);
+        } else {
+          // Standard desktop / laptop
+          camera.fov = 36;
+          camera.position.set(0, 15.5, 19.5);
+        }
         camera.lookAt(0, -0.6, 0);
       }
+      camera.updateProjectionMatrix();
     };
-    updateCameraPreset(cameraAngle);
+    updateCameraFraming(width, height);
 
-    // Renderer
+    // WebGL Renderer
     let renderer;
     try {
       renderer = new THREE.WebGLRenderer({
@@ -103,7 +116,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
 
     const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
     renderer.setPixelRatio(dpr);
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = isDark ? 1.35 : 1.15;
 
@@ -115,11 +128,15 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       const renderPass = new RenderPass(scene, camera);
       composer.addPass(renderPass);
 
+      // In Light Mode, threshold MUST be > 1.0 so the light background never blooms!
+      const bloomThreshold = isDark ? 0.68 : 1.05;
+      const bloomStrength = isDark ? bloomIntensity : bloomIntensity * 0.55;
+
       bloomPass = new UnrealBloomPass(
-        new THREE.Vector2(window.innerWidth, window.innerHeight),
-        isDark ? bloomIntensity : bloomIntensity * 0.7,
-        0.42,
-        isDark ? 0.68 : 0.82
+        new THREE.Vector2(width, height),
+        bloomStrength,
+        isDark ? 0.42 : 0.35,
+        bloomThreshold
       );
       composer.addPass(bloomPass);
 
@@ -150,16 +167,16 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     // Material
     const material = new THREE.MeshStandardMaterial({
       roughness: isDark ? 0.32 : 0.42,
-      metalness: isDark ? 0.38 : 0.16,
+      metalness: isDark ? 0.38 : 0.15,
       flatShading: false
     });
 
-    // InstancedMesh for 1 draw call
+    // InstancedMesh for 1 single draw call
     const instancedMesh = new THREE.InstancedMesh(geometry, material, TOTAL_COUNT);
     instancedMesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     gridGroup.add(instancedMesh);
 
-    // Cube state arrays
+    // Precomputed cube coordinates and state
     const cubes = new Array(TOTAL_COUNT);
     const dummy = new THREE.Object3D();
     const tempColor = new THREE.Color();
@@ -181,11 +198,12 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         dummy.updateMatrix();
         instancedMesh.setMatrixAt(index, dummy.matrix);
 
-        // Initial default color
+        // Initial resting colors
         if (isDark) {
           tempColor.setRGB(0.04, 0.065, 0.12);
         } else {
-          tempColor.setRGB(0.88, 0.91, 0.95);
+          // Warm alabaster ceramic in light mode
+          tempColor.setRGB(0.93, 0.91, 0.87);
         }
         instancedMesh.setColorAt(index, tempColor);
         index++;
@@ -194,32 +212,32 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     instancedMesh.instanceMatrix.needsUpdate = true;
     if (instancedMesh.instanceColor) instancedMesh.instanceColor.needsUpdate = true;
 
-    // Lighting
+    // Lighting Setup
     const ambientLight = new THREE.AmbientLight(
-      isDark ? 0x070b16 : 0xf1f5f9,
-      isDark ? 0.95 : 1.6
+      isDark ? 0x070b16 : 0xfef3c7,
+      isDark ? 0.95 : 1.3
     );
     scene.add(ambientLight);
 
     const dirLight1 = new THREE.DirectionalLight(
-      isDark ? 0x38bdf8 : 0x0284c7,
-      isDark ? 1.5 : 1.1
+      isDark ? 0x38bdf8 : 0xffedd5,
+      isDark ? 1.5 : 1.4
     );
-    dirLight1.position.set(-14, 22, 14);
+    dirLight1.position.set(-14, 24, 14);
     scene.add(dirLight1);
 
     const dirLight2 = new THREE.DirectionalLight(
-      isDark ? 0x818cf8 : 0xf59e0b,
-      isDark ? 0.85 : 0.55
+      isDark ? 0x818cf8 : 0xbfdbfe,
+      isDark ? 0.85 : 0.7
     );
     dirLight2.position.set(14, 12, -14);
     scene.add(dirLight2);
 
-    // Hero Point Light that follows active cube / cursor
+    // Hero Point Light that follows the active elevated cube
     const heroPointLight = new THREE.PointLight(
-      isDark ? 0x93c5fd : 0x38bdf8,
-      isDark ? 24 : 15,
-      8.8,
+      isDark ? 0x93c5fd : 0xf59e0b,
+      isDark ? 24 : 18,
+      9.0,
       1.7
     );
     heroPointLight.position.set(0, 2, 0);
@@ -235,7 +253,18 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     let isCursorActive = false;
     let lastUserInteraction = performance.now();
 
-    // Click / Tap Ripples shockwave queue
+    // Scroll tracking for gentle background responsiveness
+    let lastScrollY = window.scrollY;
+    let scrollVelocity = 0;
+
+    const handleScroll = () => {
+      const currentScrollY = window.scrollY;
+      scrollVelocity = (currentScrollY - lastScrollY) * 0.005;
+      lastScrollY = currentScrollY;
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+
+    // Ripple shockwave queue
     const ripples = [];
 
     const addRipple = (localX = 0, localZ = 0) => {
@@ -282,22 +311,21 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       }
     };
 
+    // Event listeners: passive for touch to keep page scrolling buttery-smooth
     window.addEventListener('mousemove', handlePointerMove, { passive: true });
     window.addEventListener('touchmove', handlePointerMove, { passive: true });
     window.addEventListener('touchstart', handlePointerDown, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     window.addEventListener('mouseleave', handlePointerLeave, { passive: true });
 
-    // Window Resize Handler
+    // Resize Handler
     const handleResize = () => {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-
-      renderer.setSize(w, h);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      updateCameraFraming(width, height);
+      renderer.setSize(width, height);
       if (composer) {
-        composer.setSize(w, h);
+        composer.setSize(width, height);
       }
     };
     window.addEventListener('resize', handleResize);
@@ -311,11 +339,14 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       const time = clock.getElapsedTime() * waveSpeed;
       const now = performance.now();
 
-      // If user is idle for >2.5s, let the cursor gently wander in a smooth figure-eight
-      const isIdle = (now - lastUserInteraction) > 2500;
+      // Smooth damp of scroll velocity
+      scrollVelocity *= 0.92;
+
+      // Idle figure-eight wandering when user is inactive
+      const isIdle = (now - lastUserInteraction) > 2400;
       if (isIdle || !isCursorActive) {
-        targetCursor.x = Math.sin(time * 0.8) * 4.8;
-        targetCursor.z = Math.cos(time * 0.6) * 4.8;
+        targetCursor.x = Math.sin(time * 0.75) * 5.2;
+        targetCursor.z = Math.cos(time * 0.55) * 5.2;
       }
 
       // Smooth lerp cursor position
@@ -329,8 +360,8 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         }
       }
 
-      // Dynamic update of all cube heights & colors
-      const HOVER_RADIUS = isMobile ? 3.6 : 4.5;
+      // Dynamic height & color updates
+      const HOVER_RADIUS = isMobile ? 3.8 : 4.6;
       let highestY = 0;
 
       for (let i = 0; i < TOTAL_COUNT; i++) {
@@ -341,13 +372,13 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         let targetY = 0;
         if (distToCursor < HOVER_RADIUS) {
           const normDist = distToCursor / HOVER_RADIUS;
-          targetY = Math.cos(normDist * Math.PI * 0.5) * (isMobile ? 1.3 : 1.7);
+          targetY = Math.cos(normDist * Math.PI * 0.5) * (isMobile ? 1.35 : 1.75);
         }
 
-        // 2. Ambient subtle breathing wave
+        // 2. Ambient subtle breathing wave + scroll wave offset
         const ambientWave =
-          Math.sin(cube.x * 0.32 + time * 1.6) *
-          Math.cos(cube.z * 0.32 + time * 1.3) *
+          Math.sin(cube.x * 0.32 + time * 1.5 + scrollVelocity * 2.0) *
+          Math.cos(cube.z * 0.32 + time * 1.2) *
           0.22;
         targetY += ambientWave;
 
@@ -395,17 +426,25 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
             );
           }
         } else {
-          // Light Mode
+          // Light Mode: Clean Warm Alabaster Ceramic with Golden Amber Solar Crest
           if (distToCursor < 0.95) {
-            tempColor.setRGB(1.8, 1.9, 2.0); // Bright white bloom
+            // Active Center Cube in Light Mode: Solar Golden-Amber with HDR Bloom
+            tempColor.setRGB(1.4, 1.05, 0.35);
           } else if (distToCursor < HOVER_RADIUS) {
             const ratio = (distToCursor - 0.95) / (HOVER_RADIUS - 0.95);
-            const intensity = Math.pow(1 - ratio, 1.5);
-            tempColor.r = THREE.MathUtils.lerp(0.88, 0.45, intensity);
-            tempColor.g = THREE.MathUtils.lerp(0.91, 0.75, intensity);
-            tempColor.b = THREE.MathUtils.lerp(0.95, 1.2, intensity);
+            const intensity = Math.pow(1 - ratio, 1.4);
+            // Blend from radiant golden amber (0.96, 0.65, 0.15) to warm alabaster ceramic (0.93, 0.91, 0.87)
+            tempColor.r = THREE.MathUtils.lerp(0.93, 0.96, intensity);
+            tempColor.g = THREE.MathUtils.lerp(0.91, 0.68, intensity);
+            tempColor.b = THREE.MathUtils.lerp(0.87, 0.22, intensity);
           } else {
-            tempColor.setRGB(0.86, 0.89, 0.93);
+            // Resting cubes: warm alabaster with subtle ambient wave shading
+            const waveShade = ambientWave * 0.02;
+            tempColor.setRGB(
+              0.93 + waveShade,
+              0.91 + waveShade,
+              0.87 + waveShade
+            );
           }
         }
 
@@ -420,14 +459,14 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       gridGroup.localToWorld(activeWorldPoint);
       heroPointLight.position.copy(activeWorldPoint);
 
-      // Subtle camera parallax tilt following mouse
+      // Subtle camera parallax tilt following mouse on isometric view
       if (isCursorActive && cameraAngle === 'isometric') {
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, mouseNdc.x * 1.8, 0.04);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, 16.5 - mouseNdc.y * 1.2, 0.04);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, mouseNdc.x * 1.6, 0.04);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, (width < 768 ? 18 : 15.5) - mouseNdc.y * 1.2, 0.04);
         camera.lookAt(0, -0.6, 0);
       }
 
-      // Render with Bloom
+      // Render
       if (composer) {
         composer.render();
       } else {
@@ -437,7 +476,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       animId = requestAnimationFrame(animate);
     };
 
-    // Pause when tab is hidden to save battery & CPU
+    // Pause when tab is hidden to save 100% battery & CPU
     const handleVisibility = () => {
       if (document.hidden) {
         if (animId) cancelAnimationFrame(animId);
@@ -459,6 +498,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       window.removeEventListener('pointerdown', handlePointerDown);
       window.removeEventListener('mouseleave', handlePointerLeave);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('scroll', handleScroll);
       document.removeEventListener('visibilitychange', handleVisibility);
 
       geometry.dispose();
@@ -481,7 +521,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         zIndex: fullScreen ? 1 : 0,
         pointerEvents: fullScreen ? 'auto' : 'none',
         overflow: 'hidden',
-        background: isDark ? '#030712' : '#f8fafc',
+        background: isDark ? '#08090e' : '#f5f0e8',
         ...style
       }}
     >
@@ -504,8 +544,8 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
           height: '100%',
           pointerEvents: 'none',
           background: isDark
-            ? 'radial-gradient(circle at 50% 50%, transparent 40%, rgba(3, 7, 18, 0.75) 100%)'
-            : 'radial-gradient(circle at 50% 50%, transparent 45%, rgba(248, 250, 252, 0.6) 100%)',
+            ? 'radial-gradient(circle at 50% 50%, transparent 45%, rgba(8, 9, 14, 0.72) 100%)'
+            : 'radial-gradient(circle at 50% 50%, transparent 50%, rgba(245, 240, 232, 0.6) 100%)',
           transition: 'background 0.5s ease'
         }}
       />
