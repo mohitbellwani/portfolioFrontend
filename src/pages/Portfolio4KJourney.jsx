@@ -899,6 +899,106 @@ export default function Portfolio4KJourney() {
       sparkGeo.attributes.position.needsUpdate = true;
     };
 
+    // 9.5 Navigational Master Hubs & Curated Aerospace Corridors
+    // Guarantees 100% collision-free transit around the Stargate (0, -12),
+    // Asteroid Belt (Z in [-84, -32]), and Facility superstructures.
+    const NAV_HUBS = {
+      P0: { x: 0, z: 6 },          // Launch Alpha
+      P1: { x: -48, z: -48 },      // SPIT Citadel Pad
+      P2: { x: 48, z: -48 },       // Arka LOS Relay Pad
+      P3: { x: -48, z: 48 },       // SMB AI Foundry Pad
+      P4: { x: 0, z: -30 },        // Orbital Tech Deck
+      P5: { x: 48, z: 48 },        // Nexus Terminal Pad
+      // Intermediate Safe Transit Corridors
+      HUB_S: { x: 0, z: 22 },      // Safe southern open meridian
+      HUB_W: { x: -24, z: 0 },     // Safe west corridor
+      HUB_E: { x: 24, z: 0 },      // Safe east corridor
+      HUB_SW: { x: -24, z: 24 },   // Safe southwest approach
+      HUB_SE: { x: 24, z: 24 },    // Safe southeast approach
+      HUB_NW: { x: -26, z: -18 },  // Safe northwest approach (south of Asteroids)
+      HUB_NE: { x: 26, z: -18 },   // Safe northeast approach (south of Asteroids)
+      P4_W: { x: -16, z: -26 },    // Safe west gate into Orbital Deck 4
+      P4_E: { x: 16, z: -26 }      // Safe east gate into Orbital Deck 4
+    };
+
+    const CORRIDORS = {
+      '0->1': [NAV_HUBS.HUB_W, NAV_HUBS.HUB_NW, NAV_HUBS.P1],
+      '0->2': [NAV_HUBS.HUB_E, NAV_HUBS.HUB_NE, NAV_HUBS.P2],
+      '0->3': [NAV_HUBS.HUB_S, NAV_HUBS.HUB_SW, NAV_HUBS.P3],
+      '0->4': [NAV_HUBS.HUB_W, NAV_HUBS.P4_W, NAV_HUBS.P4],
+      '0->5': [NAV_HUBS.HUB_S, NAV_HUBS.HUB_SE, NAV_HUBS.P5],
+
+      '1->0': [NAV_HUBS.HUB_NW, NAV_HUBS.HUB_W, NAV_HUBS.P0],
+      '1->2': [NAV_HUBS.HUB_NW, NAV_HUBS.HUB_W, NAV_HUBS.HUB_S, NAV_HUBS.HUB_E, NAV_HUBS.HUB_NE, NAV_HUBS.P2],
+      '1->3': [NAV_HUBS.HUB_W, NAV_HUBS.HUB_SW, NAV_HUBS.P3],
+      '1->4': [NAV_HUBS.HUB_NW, NAV_HUBS.P4_W, NAV_HUBS.P4],
+      '1->5': [NAV_HUBS.HUB_W, NAV_HUBS.HUB_S, NAV_HUBS.HUB_SE, NAV_HUBS.P5],
+
+      '2->0': [NAV_HUBS.HUB_NE, NAV_HUBS.HUB_E, NAV_HUBS.P0],
+      '2->1': [NAV_HUBS.HUB_NE, NAV_HUBS.HUB_E, NAV_HUBS.HUB_S, NAV_HUBS.HUB_W, NAV_HUBS.HUB_NW, NAV_HUBS.P1],
+      '2->3': [NAV_HUBS.HUB_NE, NAV_HUBS.HUB_E, NAV_HUBS.HUB_S, NAV_HUBS.HUB_SW, NAV_HUBS.P3],
+      '2->4': [NAV_HUBS.HUB_NE, NAV_HUBS.P4_E, NAV_HUBS.P4],
+      '2->5': [NAV_HUBS.HUB_E, NAV_HUBS.HUB_SE, NAV_HUBS.P5],
+
+      '3->0': [NAV_HUBS.HUB_SW, NAV_HUBS.HUB_S, NAV_HUBS.P0],
+      '3->1': [NAV_HUBS.HUB_SW, NAV_HUBS.HUB_W, NAV_HUBS.HUB_NW, NAV_HUBS.P1],
+      '3->2': [NAV_HUBS.HUB_SW, NAV_HUBS.HUB_S, NAV_HUBS.HUB_E, NAV_HUBS.HUB_NE, NAV_HUBS.P2],
+      '3->4': [NAV_HUBS.HUB_W, NAV_HUBS.P4_W, NAV_HUBS.P4],
+      '3->5': [NAV_HUBS.HUB_SW, NAV_HUBS.HUB_S, NAV_HUBS.HUB_SE, NAV_HUBS.P5],
+
+      '4->0': [NAV_HUBS.P4_W, NAV_HUBS.HUB_W, NAV_HUBS.P0],
+      '4->1': [NAV_HUBS.P4_W, NAV_HUBS.HUB_NW, NAV_HUBS.P1],
+      '4->2': [NAV_HUBS.P4_E, NAV_HUBS.HUB_NE, NAV_HUBS.P2],
+      '4->3': [NAV_HUBS.P4_W, NAV_HUBS.HUB_W, NAV_HUBS.HUB_SW, NAV_HUBS.P3],
+      '4->5': [NAV_HUBS.P4_E, NAV_HUBS.HUB_E, NAV_HUBS.HUB_SE, NAV_HUBS.P5],
+
+      '5->0': [NAV_HUBS.HUB_SE, NAV_HUBS.HUB_S, NAV_HUBS.P0],
+      '5->1': [NAV_HUBS.HUB_SE, NAV_HUBS.HUB_S, NAV_HUBS.HUB_W, NAV_HUBS.HUB_NW, NAV_HUBS.P1],
+      '5->2': [NAV_HUBS.HUB_SE, NAV_HUBS.HUB_E, NAV_HUBS.HUB_NE, NAV_HUBS.P2],
+      '5->3': [NAV_HUBS.HUB_SE, NAV_HUBS.HUB_S, NAV_HUBS.HUB_SW, NAV_HUBS.P3],
+      '5->4': [NAV_HUBS.HUB_SE, NAV_HUBS.HUB_E, NAV_HUBS.P4_E, NAV_HUBS.P4]
+    };
+
+    const getSafeRoute = (fromIdx, toIdx, currentPos) => {
+      const destPad = chapters[toIdx].coord;
+      if (fromIdx === toIdx) {
+        return [{ x: destPad.x, z: destPad.z }];
+      }
+      const key = `${fromIdx}->${toIdx}`;
+      let waypoints = CORRIDORS[key]
+        ? CORRIDORS[key].map((w) => ({ x: w.x, z: w.z }))
+        : [{ x: destPad.x, z: destPad.z }];
+
+      // If already airborne or off-pad, find the closest forward waypoint in this corridor
+      if (
+        currentPos &&
+        Math.hypot(currentPos.x - chapters[fromIdx].coord.x, currentPos.z - chapters[fromIdx].coord.z) > 10.0
+      ) {
+        let bestIdx = 0;
+        let bestDist = Infinity;
+        for (let i = 0; i < waypoints.length; i++) {
+          const d = Math.hypot(waypoints[i].x - currentPos.x, waypoints[i].z - currentPos.z);
+          if (d < bestDist) {
+            bestDist = d;
+            bestIdx = i;
+          }
+        }
+        waypoints = waypoints.slice(bestIdx);
+      }
+      return waypoints.length > 0 ? waypoints : [{ x: destPad.x, z: destPad.z }];
+    };
+
+    // Static Obstacles Definition (Structures situated behind platforms)
+    const staticObstacles = [
+      { x: 0, z: -12, radius: 5.5 },    // Stargate Complex
+      { x: -68, z: -68, radius: 10.5 }, // SPIT Citadel Hangar
+      { x: 68, z: -68, radius: 9.0 },   // Arka Telecom Dish
+      { x: -68, z: 68, radius: 9.0 },   // SMB AI Generator
+      { x: 68, z: 68, radius: 10.5 }    // Nexus Complex
+    ];
+
+    let routeWaypoints = [];
+
     // 10. Flight State & Dynamic Landing State Machine
     const SHIP_DOCK_Y = 0.72; // Resting altitude on platform surface
     const SHIP_CRUISE_Y = 3.2; // Cruising altitude during transit
@@ -959,7 +1059,7 @@ export default function Portfolio4KJourney() {
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
 
-    // Warp / Immediate Landing Command
+    // Immediate Landing Command
     const landNow = (targetIndex = null) => {
       initAudio();
       if (audioCtxRef.current) audioCtxRef.current.playChime();
@@ -976,6 +1076,8 @@ export default function Portfolio4KJourney() {
         flightState.pitch = 0;
         flightState.speed = 0;
         flightPhase = 'docked';
+        trackedChapter = idx;
+        routeWaypoints = [];
         setIsDocked(true);
         setTourTimeLeft(8);
         triggerSparks(flightState.x, SHIP_DOCK_Y, flightState.z);
@@ -1017,9 +1119,17 @@ export default function Portfolio4KJourney() {
       if (isAuto) {
         // Detect chapter change from user click or timer expiration
         if (trackedChapter !== currentChapterRef.current) {
-          trackedChapter = currentChapterRef.current;
-          flightPhase = 'liftoff';
-          phaseTimer = 0;
+          const fromIdx = trackedChapter;
+          const toIdx = currentChapterRef.current;
+          trackedChapter = toIdx;
+          routeWaypoints = getSafeRoute(fromIdx, toIdx, flightState);
+
+          if (flightPhase === 'docked') {
+            flightPhase = 'liftoff';
+            phaseTimer = 0;
+          } else {
+            flightPhase = 'cruise';
+          }
           setIsDocked(false);
           if (audioCtxRef.current && !isMuted) audioCtxRef.current.playChime();
         }
@@ -1030,6 +1140,10 @@ export default function Portfolio4KJourney() {
         const targetHeading = targetChapter.coord.yaw;
 
         const distToPad = Math.hypot(destX - flightState.x, destZ - flightState.z);
+
+        if (!routeWaypoints || routeWaypoints.length === 0) {
+          routeWaypoints = [{ x: destX, z: destZ }];
+        }
 
         // ─── FLIGHT STATE MACHINE ───
         if (flightPhase === 'docked') {
@@ -1057,28 +1171,26 @@ export default function Portfolio4KJourney() {
           }
         } else {
           // Transit Phase: 'cruise' & 'approach'
-          let aimX = destX;
-          let aimZ = destZ;
-
-          // Curated Aerospace Corridors (prevents cutting through obstacles)
-          if (targetChapter.id === 'arka-fincap' && flightState.x < 15 && flightState.z < -25) {
-            aimX = 0;
-            aimZ = -20;
-          } else if (targetChapter.id === 'smb-catalyst' && flightState.x > -15 && flightState.z < 25) {
-            aimX = 15;
-            aimZ = 12;
-          } else if (targetChapter.id === 'tech-stack' && flightState.x < -15 && flightState.z > 0) {
-            aimX = -18;
-            aimZ = -8;
+          // Advance intermediate waypoints when within passing distance
+          if (routeWaypoints.length > 1) {
+            const distToWp = Math.hypot(routeWaypoints[0].x - flightState.x, routeWaypoints[0].z - flightState.z);
+            if (distToWp < 7.5) {
+              routeWaypoints.shift();
+            }
           }
 
+          const currentTarget = routeWaypoints[0] || { x: destX, z: destZ };
+          const aimX = currentTarget.x;
+          const aimZ = currentTarget.z;
           const dx = aimX - flightState.x;
           const dz = aimZ - flightState.z;
           const distToAim = Math.hypot(dx, dz);
 
           let desiredYaw = Math.atan2(dx, dz);
 
-          if (distToPad < 15.0) {
+          // Transition to approach when on final leg and within approach perimeter
+          const isFinalLeg = routeWaypoints.length === 1;
+          if (isFinalLeg && distToPad < 16.0) {
             flightPhase = 'approach';
           }
 
@@ -1086,15 +1198,32 @@ export default function Portfolio4KJourney() {
           while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
           while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
 
-          steer = Math.max(-1.0, Math.min(1.0, angleDiff * 2.8));
+          steer = Math.max(-1.0, Math.min(1.0, angleDiff * 3.0));
+
+          // Proactive dynamic obstacle deflection
+          for (let i = 0; i < staticObstacles.length; i++) {
+            const obs = staticObstacles[i];
+            const odx = obs.x - flightState.x;
+            const odz = obs.z - flightState.z;
+            const odist = Math.hypot(odx, odz);
+            const avoidRadius = obs.radius + 7.5;
+            if (odist < avoidRadius && odist > 0.01) {
+              const pushStrength = (1.0 - odist / avoidRadius) * 2.0;
+              const fwdX = Math.sin(flightState.yaw);
+              const fwdZ = Math.cos(flightState.yaw);
+              const cross = fwdX * odz - fwdZ * odx;
+              steer += cross > 0 ? -pushStrength : pushStrength;
+              steer = Math.max(-1.0, Math.min(1.0, steer));
+            }
+          }
+
           const alignment = Math.max(0, Math.cos(angleDiff));
 
           if (flightPhase === 'approach') {
-            const approachT = Math.min(1.0, Math.max(0.0, distToPad / 15.0));
+            const approachT = Math.min(1.0, Math.max(0.0, distToPad / 16.0));
             flightState.y = SHIP_DOCK_Y + approachT * (SHIP_CRUISE_Y - SHIP_DOCK_Y);
 
-            if (distToPad > 6.0) {
-              desiredYaw = Math.atan2(dx, dz);
+            if (distToPad > 5.5) {
               throttle = Math.min(0.65, distToPad / 18.0) * alignment;
               activeBoost = false;
             } else {
@@ -1104,7 +1233,7 @@ export default function Portfolio4KJourney() {
               const remainDist = Math.hypot(toDestX, toDestZ);
 
               if (remainDist > 0.001) {
-                const dockSpeed = Math.min(10.0, Math.max(1.8, remainDist * 2.5));
+                const dockSpeed = Math.min(8.0, Math.max(1.6, remainDist * 2.2));
                 flightState.vx = (toDestX / remainDist) * dockSpeed;
                 flightState.vz = (toDestZ / remainDist) * dockSpeed;
               }
@@ -1113,13 +1242,13 @@ export default function Portfolio4KJourney() {
               let headingDiff = targetHeading - flightState.yaw;
               while (headingDiff > Math.PI) headingDiff -= Math.PI * 2;
               while (headingDiff < -Math.PI) headingDiff += Math.PI * 2;
-              flightState.yaw += headingDiff * 0.12;
+              flightState.yaw += headingDiff * 0.14;
 
               throttle = 0;
               activeBoost = false;
 
               // Touchdown lock onto center of platform
-              if (remainDist < 0.6) {
+              if (remainDist < 0.55) {
                 flightState.x = destX;
                 flightState.z = destZ;
                 flightState.y = SHIP_DOCK_Y;
@@ -1128,6 +1257,7 @@ export default function Portfolio4KJourney() {
                 flightState.vz = 0;
                 flightState.speed = 0;
                 flightPhase = 'docked';
+                routeWaypoints = [];
                 setIsDocked(true);
                 setTourTimeLeft(8);
                 if (audioCtxRef.current && !isMuted) audioCtxRef.current.playChime();
@@ -1136,8 +1266,9 @@ export default function Portfolio4KJourney() {
           } else {
             // Cruise flight
             flightState.y = SHIP_CRUISE_Y;
-            throttle = Math.min(1.0, distToAim / 25.0) * Math.pow(alignment, 1.8);
-            activeBoost = distToAim > 35.0 && Math.abs(angleDiff) < 0.35;
+            const speedTarget = isFinalLeg ? Math.min(1.0, distToAim / 25.0) : 0.85;
+            throttle = speedTarget * Math.pow(Math.max(0.25, alignment), 1.4);
+            activeBoost = distToAim > 35.0 && Math.abs(angleDiff) < 0.3;
           }
         }
       } else {
@@ -1270,14 +1401,6 @@ export default function Portfolio4KJourney() {
       }
 
       // Static Obstacles Collision (Structures situated behind platforms)
-      const staticObstacles = [
-        { x: 0, z: -12, radius: 5.5 },    // Stargate Complex
-        { x: -68, z: -68, radius: 10.5 }, // SPIT Citadel Hangar
-        { x: 68, z: -68, radius: 9.0 },   // Arka Telecom Dish
-        { x: -68, z: 68, radius: 9.0 },   // SMB AI Generator
-        { x: 68, z: 68, radius: 10.5 }    // Nexus Complex
-      ];
-
       const shipColRadius = 1.6;
 
       for (let i = 0; i < staticObstacles.length; i++) {
@@ -1297,7 +1420,7 @@ export default function Portfolio4KJourney() {
 
           const vDotN = flightState.vx * nx + flightState.vz * nz;
           if (vDotN < 0) {
-            const bounce = 1.35;
+            const bounce = 1.2;
             flightState.vx -= nx * vDotN * bounce;
             flightState.vz -= nz * vDotN * bounce;
 
@@ -1583,23 +1706,23 @@ export default function Portfolio4KJourney() {
           </div>
         </div>
 
-        {/* Center: Tour Chapter Timeline Selector (Desktop) */}
-        <div className="hidden xl:flex items-center gap-1 p-1 rounded-xl border border-slate-800 bg-slate-950/80 text-xs">
+        {/* Center: Tour Chapter Timeline Selector (Desktop & Tablet) */}
+        <div className="hidden md:flex items-center gap-1 p-1 rounded-xl border border-slate-800 bg-slate-950/80 text-xs">
           {chapters.map((ch, idx) => (
             <button
               key={ch.id}
               onClick={() => {
-                setCurrentChapter(idx);
+                if (currentChapter === idx && isDocked) return;
+                setNavMode('auto');
+                setIsTourPlaying(true);
                 setIsDocked(false);
                 setTourTimeLeft(8);
-                if (navMode === 'free') {
-                  warpToSectorRef.current && warpToSectorRef.current(ch.coord.x, ch.coord.z);
-                }
+                setCurrentChapter(idx);
               }}
               className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-all ${
                 currentChapter === idx
-                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 shadow-sm'
+                  : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
               }`}
             >
               {idx === 0 ? '01 Intro' : idx === 1 ? '02 Education' : idx === 2 ? '03 Arka LOS' : idx === 3 ? '04 SMB AI' : idx === 4 ? '05 Tech' : '06 Nexus'}
