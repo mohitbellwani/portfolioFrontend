@@ -220,6 +220,7 @@ export default function Portfolio4KJourney() {
 
   useEffect(() => {
     setUserPreferredSide(null);
+    setMobileExpanded(false);
   }, [currentChapter]);
 
   // Procedural Web Audio Synthesizer
@@ -341,8 +342,8 @@ export default function Portfolio4KJourney() {
 
     let width = window.innerWidth;
     let height = window.innerHeight;
-    const mobile = width < 768;
-    setIsMobile(mobile);
+    let isMob = width < 768;
+    setIsMobile(isMob);
 
     // 1. Scene & Camera
     const scene = new THREE.Scene();
@@ -365,7 +366,7 @@ export default function Portfolio4KJourney() {
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = isMob ? Math.min(window.devicePixelRatio || 1, 1.75) : Math.min(window.devicePixelRatio || 1, 2);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -385,7 +386,7 @@ export default function Portfolio4KJourney() {
     scene.add(nebulaFill);
 
     // 4. Starfield & Cosmic Dust
-    const starCount = mobile ? 1400 : 2800;
+    const starCount = isMob ? 1400 : 2800;
     const starGeo = new THREE.BufferGeometry();
     const starPositions = new Float32Array(starCount * 3);
     const starColors = new Float32Array(starCount * 3);
@@ -414,7 +415,7 @@ export default function Portfolio4KJourney() {
     starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
 
     const starMat = new THREE.PointsMaterial({
-      size: mobile ? 1.6 : 2.2,
+      size: isMob ? 1.6 : 2.2,
       vertexColors: true,
       transparent: true,
       opacity: 0.95
@@ -1094,6 +1095,8 @@ export default function Portfolio4KJourney() {
     const handleResize = () => {
       width = window.innerWidth;
       height = window.innerHeight;
+      isMob = width < 768;
+      setIsMobile(isMob);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       renderer.setSize(width, height);
@@ -1510,13 +1513,13 @@ export default function Portfolio4KJourney() {
 
       // 12. PURE CINEMATIC CHASE CAMERA (Framing Vessel on Landing Platform)
       const speedRatio = flightState.speed / MAX_SPD;
-      const targetFov = (mobile ? 48 : 42) + speedRatio * 8.0 + (activeBoost ? 5.0 : 0);
+      const targetFov = (isMob ? 52 : 42) + speedRatio * 8.0 + (activeBoost ? 5.0 : 0);
       camera.fov += (targetFov - camera.fov) * 0.08;
       camera.updateProjectionMatrix();
 
       // Camera distance and elevation
-      const camDistance = isLanded ? (mobile ? 18.0 : 14.5) : (mobile ? 19.5 : 15.0) + speedRatio * 3.5;
-      const camHeight = isLanded ? (mobile ? 6.2 : 4.8) : (mobile ? 7.2 : 5.8) + speedRatio * 1.4;
+      const camDistance = isLanded ? (isMob ? 19.5 : 14.5) : (isMob ? 21.0 : 15.0) + speedRatio * 3.5;
+      const camHeight = isLanded ? (isMob ? 7.0 : 4.8) : (isMob ? 8.2 : 5.8) + speedRatio * 1.4;
 
       const targetCamX = flightState.x - Math.sin(flightState.yaw) * camDistance;
       const targetCamZ = flightState.z - Math.cos(flightState.yaw) * camDistance;
@@ -1545,9 +1548,11 @@ export default function Portfolio4KJourney() {
 
       // LookAt Target
       const lookDist = isLanded ? 6.0 : 5.0 + speedRatio * 2.5;
+      // In mobile portrait, offset lookAt slightly downward so the vessel and platform sit comfortably in the upper half of screen, clear above the bottom card
+      const targetLookY = isMob ? (isLanded ? flightState.y - 0.45 : flightState.y + 0.1) : flightState.y + 0.6;
       camera.lookAt(
         flightState.x + Math.sin(flightState.yaw) * lookDist,
-        flightState.y + 0.6,
+        targetLookY,
         flightState.z + Math.cos(flightState.yaw) * lookDist
       );
 
@@ -1585,6 +1590,7 @@ export default function Portfolio4KJourney() {
 
   // Mobile Touch Handlers
   const handleJoystickStart = (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
     initAudio();
     if (navMode === 'auto') setNavMode('free');
     if (isDocked) setIsDocked(false);
@@ -1602,6 +1608,7 @@ export default function Portfolio4KJourney() {
   };
 
   const handleJoystickMove = (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
     if (!touchStateRef.current.active) return;
     const touch = e.touches[0];
     const dx = touch.clientX - touchStateRef.current.startX;
@@ -1616,7 +1623,8 @@ export default function Portfolio4KJourney() {
     touchStateRef.current.currentY = touchStateRef.current.startY + Math.sin(angle) * dist;
   };
 
-  const handleJoystickEnd = () => {
+  const handleJoystickEnd = (e) => {
+    if (e && e.stopPropagation) e.stopPropagation();
     touchStateRef.current = {
       ...touchStateRef.current,
       active: false,
@@ -1637,8 +1645,12 @@ export default function Portfolio4KJourney() {
 
   return (
     <div
-      className="relative w-screen h-screen overflow-hidden select-none bg-[#02040a] text-slate-100 font-sans"
-      style={{ fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif" }}
+      className="fixed inset-0 w-full h-[100dvh] overflow-hidden select-none bg-[#02040a] text-slate-100 font-sans touch-none overscroll-none"
+      style={{
+        fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif",
+        WebkitTouchCallout: 'none',
+        WebkitUserSelect: 'none'
+      }}
     >
       {/* 3D WebGL Canvas */}
       <div ref={mountRef} className="absolute inset-0 z-0" />
@@ -1661,14 +1673,15 @@ export default function Portfolio4KJourney() {
       )}
 
       {/* ═════ Top HUD Navigation Bar ═════ */}
-      <header className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-3 sm:px-8 py-2.5 sm:py-3 backdrop-blur-md bg-slate-950/75 border-b border-slate-800/80">
+      <header className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-3 sm:px-8 py-2 sm:py-2.5 backdrop-blur-md bg-slate-950/85 border-b border-slate-800/80">
         <div className="flex items-center gap-2 sm:gap-3">
           <a
             href="/"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold no-underline border border-slate-700 bg-slate-900/80 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 shadow-md transition-all active:scale-95"
+            className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold no-underline border border-slate-700 bg-slate-900/80 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 shadow-md transition-all active:scale-95"
           >
-            <ArrowLeft size={15} />
+            <ArrowLeft size={14} />
             <span className="hidden sm:inline">Main Portfolio</span>
+            <span className="sm:hidden text-[11px]">Back</span>
           </a>
 
           {/* DUAL MODE SWITCHER */}
@@ -1680,28 +1693,28 @@ export default function Portfolio4KJourney() {
                 setIsDocked(false);
                 setTourTimeLeft(8);
               }}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 navMode === 'auto'
                   ? 'bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Play size={12} className={navMode === 'auto' ? 'fill-white' : ''} />
-              <span>Auto Tour</span>
+              <Play size={11} className={navMode === 'auto' ? 'fill-white' : ''} />
+              <span>Tour</span>
             </button>
             <button
               onClick={() => {
                 setNavMode('free');
                 setIsDocked(false);
               }}
-              className={`flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-semibold transition-all ${
+              className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs font-semibold transition-all ${
                 navMode === 'free'
                   ? 'bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-md'
                   : 'text-slate-400 hover:text-white'
               }`}
             >
-              <Rocket size={12} />
-              <span>Free Roam</span>
+              <Rocket size={11} />
+              <span>Fly</span>
             </button>
           </div>
         </div>
@@ -1739,7 +1752,7 @@ export default function Portfolio4KJourney() {
             }`}
             title={isMuted ? 'Enable Sound FX' : 'Mute Sound'}
           >
-            {isMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+            {isMuted ? <VolumeX size={15} /> : <Volume2 size={15} />}
           </button>
 
           <button
@@ -1747,10 +1760,42 @@ export default function Portfolio4KJourney() {
             className="hidden sm:flex p-2 rounded-xl border border-slate-700/60 bg-slate-900/80 text-slate-300 hover:text-white transition-all"
             title="Toggle Fullscreen"
           >
-            <Maximize2 size={16} />
+            <Maximize2 size={15} />
           </button>
         </div>
       </header>
+
+      {/* Mobile Station Strip (Horizontal swipeable quick-jump bar for phones) */}
+      <div className="md:hidden absolute top-[48px] left-0 right-0 z-20 flex items-center gap-1.5 px-2.5 py-1.5 overflow-x-auto no-scrollbar bg-slate-950/75 backdrop-blur-md border-b border-slate-800/60">
+        {chapters.map((ch, idx) => {
+          const isCurrent = currentChapter === idx;
+          const shortNames = ['01 Intro', '02 SPIT', '03 Arka', '04 SMB AI', '05 Tech', '06 Nexus'];
+          return (
+            <button
+              key={ch.id}
+              onClick={() => {
+                if (currentChapter === idx && isDocked) return;
+                setNavMode('auto');
+                setIsTourPlaying(true);
+                setIsDocked(false);
+                setTourTimeLeft(8);
+                setCurrentChapter(idx);
+              }}
+              className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium tracking-wide transition-all active:scale-95 flex items-center gap-1.5 ${
+                isCurrent
+                  ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 shadow-sm shadow-cyan-500/20 font-semibold'
+                  : 'text-slate-400 bg-slate-900/60 border border-slate-800/80 hover:text-slate-200'
+              }`}
+            >
+              <span
+                className="w-1.5 h-1.5 rounded-full"
+                style={{ backgroundColor: isCurrent ? ch.color : '#64748b' }}
+              />
+              <span>{shortNames[idx] || ch.title}</span>
+            </button>
+          );
+        })}
+      </div>
 
       {/* Flight Telemetry Dashboard (Desktop only) */}
       <div className="hidden sm:flex absolute top-18 left-8 z-10 flex-col gap-1 p-2.5 rounded-xl border border-slate-800/40 bg-slate-950/20 backdrop-blur-md text-xs font-mono shadow-md">
@@ -1768,25 +1813,29 @@ export default function Portfolio4KJourney() {
 
       {/* ═════ IN-FLIGHT TRANSIT STATUS PILL (Shows during flight instead of blocking card) ═════ */}
       {navMode === 'auto' && !isDocked && (
-        <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center gap-3 px-4 py-2.5 rounded-full border border-cyan-500/30 bg-slate-950/60 backdrop-blur-md shadow-2xl font-mono text-xs text-slate-200">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2.5 w-2.5">
+        <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex items-center justify-between gap-2 sm:gap-3 px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-full border border-cyan-500/40 bg-slate-950/85 backdrop-blur-md shadow-2xl font-mono text-xs text-slate-200 max-w-[calc(100vw-24px)] w-auto">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="relative flex h-2 w-2 sm:h-2.5 sm:w-2.5 flex-shrink-0">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-cyan-500"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 sm:h-2.5 sm:w-2.5 bg-cyan-500"></span>
             </span>
-            <span className="text-slate-400 font-sans font-medium text-[11px] uppercase tracking-wider">Cruising To:</span>
-            <span className="text-white font-bold font-sans text-xs">{activeTourChapter?.title}</span>
+            <span className="hidden sm:inline text-slate-400 font-sans font-medium text-[11px] uppercase tracking-wider flex-shrink-0">
+              Cruising To:
+            </span>
+            <span className="text-white font-bold font-sans text-xs truncate max-w-[140px] sm:max-w-[200px]">
+              {activeTourChapter?.title}
+            </span>
           </div>
 
-          <div className="h-3 w-[1px] bg-slate-700" />
-          <span className="text-cyan-400 font-bold">{speedKnots} KTS</span>
+          <div className="h-3 w-[1px] bg-slate-700 flex-shrink-0" />
+          <span className="text-cyan-400 font-bold flex-shrink-0">{speedKnots} KTS</span>
 
           <button
             onClick={() => landNowRef.current && landNowRef.current()}
-            className="flex items-center gap-1 px-3 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-500/40 text-cyan-300 font-sans font-semibold text-[11px] transition-all active:scale-95 ml-1"
+            className="flex items-center gap-1 px-2.5 sm:px-3 py-1 rounded-full bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-500/40 text-cyan-300 font-sans font-semibold text-[11px] transition-all active:scale-95 ml-0.5 sm:ml-1 flex-shrink-0"
           >
             <Navigation size={11} className="fill-current" />
-            <span>Land Now</span>
+            <span>Land</span>
           </button>
         </div>
       )}
@@ -1798,41 +1847,41 @@ export default function Portfolio4KJourney() {
             dynamicSide === 'left' ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'
           } ${isDocked ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto' : 'opacity-0 translate-y-8 scale-95 pointer-events-none'}`}
         >
-          <div className="p-4 sm:p-5 rounded-2xl border border-cyan-500/20 bg-slate-950/20 backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.35)] relative overflow-hidden transition-all duration-500">
+          <div className="p-3.5 sm:p-5 rounded-2xl border border-cyan-500/25 bg-slate-950/85 sm:bg-slate-950/20 backdrop-blur-xl sm:backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.5)] relative overflow-hidden transition-all duration-500 max-h-[58vh] sm:max-h-none flex flex-col">
             <div
               className="absolute top-0 left-0 right-0 h-1 transition-all duration-500"
               style={{ background: activeTourChapter.color }}
             />
 
             {/* Header */}
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
+            <div className="flex items-start justify-between gap-2.5">
+              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <div
-                  className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border text-white flex-shrink-0"
+                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border text-white flex-shrink-0"
                   style={{
                     backgroundColor: `${activeTourChapter.color}15`,
                     borderColor: `${activeTourChapter.color}40`
                   }}
                 >
-                  <activeTourChapter.icon size={20} style={{ color: activeTourChapter.color }} />
+                  <activeTourChapter.icon size={18} style={{ color: activeTourChapter.color }} />
                 </div>
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-[10px] font-mono tracking-widest uppercase text-cyan-400">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5 sm:gap-2">
+                    <span className="text-[9px] sm:text-[10px] font-mono tracking-widest uppercase text-cyan-400">
                       {activeTourChapter.badge}
                     </span>
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold border border-slate-700/50 bg-slate-900/40 text-slate-300">
+                    <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold border border-slate-700/50 bg-slate-900/40 text-slate-300">
                       {currentChapter + 1} / {chapters.length}
                     </span>
                   </div>
-                  <h2 className="text-sm sm:text-base font-bold text-white mt-0.5 line-clamp-1">
+                  <h2 className="text-xs sm:text-base font-bold text-white mt-0.5 line-clamp-1">
                     {activeTourChapter.title}
                   </h2>
                 </div>
               </div>
 
               {/* Action Controls */}
-              <div className="flex items-center gap-1">
+              <div className="flex items-center gap-1 flex-shrink-0">
                 <button
                   onClick={() => setUserPreferredSide(dynamicSide === 'left' ? 'right' : 'left')}
                   className="hidden sm:flex p-1.5 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-cyan-300 hover:border-cyan-500/40 text-xs transition-all"
@@ -1854,11 +1903,11 @@ export default function Portfolio4KJourney() {
                     setNavMode('free');
                     setIsDocked(false);
                   }}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-amber-400 hover:border-amber-400 text-xs font-medium transition-all"
+                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-amber-400 hover:border-amber-400 text-xs font-medium transition-all"
                   title="Take manual flight controls"
                 >
                   <Rocket size={12} />
-                  <span className="hidden sm:inline">Fly</span>
+                  <span className="text-[11px] sm:text-xs">Fly</span>
                 </button>
               </div>
             </div>
@@ -1911,50 +1960,50 @@ export default function Portfolio4KJourney() {
               </div>
             ) : (
               <>
-                <p className="text-xs font-semibold text-cyan-300 mt-1.5 line-clamp-1">{activeTourChapter.subtitle}</p>
+                <p className="text-xs font-semibold text-cyan-300 mt-1 sm:mt-1.5 line-clamp-1">{activeTourChapter.subtitle}</p>
                 <p className={`text-xs text-slate-300 mt-1 leading-relaxed ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
                   {activeTourChapter.desc}
                 </p>
 
                 {/* Metrics */}
-                <div className={`mt-2.5 pt-2 border-t border-slate-800/60 space-y-1 ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
+                <div className={`mt-2 pt-2 border-t border-slate-800/60 space-y-1 overflow-y-auto max-h-[140px] sm:max-h-none ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
                   {activeTourChapter.metrics.map((metric, idx) => (
-                    <div key={idx} className="flex items-start gap-1.5 text-xs text-slate-300">
-                      <CheckCircle2 size={13} className="text-cyan-400 flex-shrink-0 mt-0.5" />
+                    <div key={idx} className="flex items-start gap-1.5 text-[11px] sm:text-xs text-slate-300">
+                      <CheckCircle2 size={12} className="text-cyan-400 flex-shrink-0 mt-0.5" />
                       <span>{metric}</span>
                     </div>
                   ))}
                 </div>
 
-                {/* Mobile Expand / Collapse Chevron */}
+                {/* Mobile Expand / Collapse Button */}
                 <button
                   onClick={() => setMobileExpanded(!mobileExpanded)}
-                  className="sm:hidden w-full mt-2 py-1 flex items-center justify-center gap-1 text-[11px] text-slate-400 hover:text-cyan-300 border-t border-slate-800/60"
+                  className="sm:hidden w-full mt-1.5 py-1 flex items-center justify-center gap-1 text-[11px] font-medium text-slate-400 hover:text-cyan-300 border-t border-slate-800/60 transition-colors"
                 >
-                  <span>{mobileExpanded ? 'Hide Details' : 'View Achievements'}</span>
+                  <span>{mobileExpanded ? 'Hide Details' : 'View Achievements & Details'}</span>
                   {mobileExpanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                 </button>
 
                 {/* Controls Bar */}
-                <div className="mt-3 pt-2.5 border-t border-slate-800/60 flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                <div className="mt-2.5 sm:mt-3 pt-2 sm:pt-2.5 border-t border-slate-800/60 flex items-center justify-between gap-1.5 sm:gap-2">
+                  <div className="flex items-center gap-1 sm:gap-1.5">
                     <button
                       onClick={() => {
                         setIsDocked(false);
                         setCurrentChapter((prev) => (prev > 0 ? prev - 1 : chapters.length - 1));
                         setTourTimeLeft(8);
                       }}
-                      className="p-1.5 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-white"
+                      className="p-1.5 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-white active:scale-95 transition-all"
                       title="Previous Platform"
                     >
-                      <SkipBack size={14} />
+                      <SkipBack size={13} />
                     </button>
 
                     <button
                       onClick={() => setIsTourPlaying(!isTourPlaying)}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 text-xs font-semibold"
+                      className="flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 text-xs font-semibold active:scale-95 transition-all"
                     >
-                      {isTourPlaying ? <Pause size={13} /> : <Play size={13} className="fill-current" />}
+                      {isTourPlaying ? <Pause size={12} /> : <Play size={12} className="fill-current" />}
                       <span>{isTourPlaying ? `${tourTimeLeft}s` : 'Paused'}</span>
                     </button>
 
@@ -1964,43 +2013,44 @@ export default function Portfolio4KJourney() {
                         setCurrentChapter((prev) => (prev + 1) % chapters.length);
                         setTourTimeLeft(8);
                       }}
-                      className="p-1.5 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-white"
+                      className="p-1.5 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-white active:scale-95 transition-all"
                       title="Next Platform"
                     >
-                      <SkipForward size={14} />
+                      <SkipForward size={13} />
                     </button>
                   </div>
 
-                  <div className="flex items-center gap-1.5 ml-auto">
+                  <div className="flex items-center gap-1 sm:gap-1.5 ml-auto">
                     <a
                       href={profile.resume}
                       download={profile.resumeFilename || 'Mohit_Bellwani_Resume_V13.pdf'}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold no-underline border border-slate-700/50 bg-slate-800/40 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
+                      className="flex items-center gap-1 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold no-underline border border-slate-700/50 bg-slate-800/40 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 active:scale-95 transition-all"
                     >
-                      <Download size={13} />
-                      <span>Resume (V13)</span>
+                      <Download size={12} />
+                      <span className="hidden sm:inline">Resume (V13)</span>
+                      <span className="sm:hidden">Resume</span>
                     </a>
 
                     <a
                       href={profile.linkedin}
                       target="_blank"
                       rel="noreferrer"
-                      className="p-1.5 rounded-lg border border-slate-700/50 bg-slate-800/40 text-slate-300 hover:text-white transition-all"
+                      className="p-1.5 rounded-lg border border-slate-700/50 bg-slate-800/40 text-slate-300 hover:text-white active:scale-95 transition-all"
                       title="LinkedIn Profile"
                     >
-                      <Linkedin size={14} />
+                      <Linkedin size={13} />
                     </a>
 
                     <a
                       href={profile.github}
                       target="_blank"
                       rel="noreferrer"
-                      className="p-1.5 rounded-lg border border-slate-700/50 bg-slate-800/40 text-slate-300 hover:text-white transition-all"
+                      className="p-1.5 rounded-lg border border-slate-700/50 bg-slate-800/40 text-slate-300 hover:text-white active:scale-95 transition-all"
                       title="GitHub Profile"
                     >
-                      <Github size={14} />
+                      <Github size={13} />
                     </a>
                   </div>
                 </div>
@@ -2042,11 +2092,29 @@ export default function Portfolio4KJourney() {
 
           {isMobile && (
             <>
+              {/* Floating Resume Tour Pill for Mobile */}
+              <div className="absolute top-[96px] left-1/2 -translate-x-1/2 z-20">
+                <button
+                  onClick={() => {
+                    setNavMode('auto');
+                    setIsTourPlaying(true);
+                    setIsDocked(false);
+                    setTourTimeLeft(8);
+                  }}
+                  className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-cyan-500/50 bg-slate-950/85 backdrop-blur-md text-cyan-300 font-sans text-xs font-semibold shadow-lg shadow-cyan-500/10 active:scale-95 transition-all"
+                >
+                  <Play size={11} className="fill-current" />
+                  <span>Resume Auto Tour</span>
+                </button>
+              </div>
+
+              {/* Virtual Joystick */}
               <div
                 onTouchStart={handleJoystickStart}
                 onTouchMove={handleJoystickMove}
                 onTouchEnd={handleJoystickEnd}
-                className="absolute bottom-6 left-6 z-30 w-28 h-28 rounded-full border-2 border-cyan-500/30 bg-slate-950/40 backdrop-blur-md flex items-center justify-center touch-none"
+                onTouchCancel={handleJoystickEnd}
+                className="absolute bottom-6 left-5 z-30 w-28 h-28 rounded-full border-2 border-cyan-500/40 bg-slate-950/50 backdrop-blur-md flex items-center justify-center touch-none select-none shadow-xl"
               >
                 <div
                   className="w-12 h-12 rounded-full bg-cyan-400/50 border border-cyan-300 shadow-lg pointer-events-none transition-transform"
@@ -2056,18 +2124,21 @@ export default function Portfolio4KJourney() {
                 />
               </div>
 
-              <div className="absolute bottom-6 right-6 z-30 flex flex-col gap-3">
+              {/* Action Thrust / Brake Buttons */}
+              <div className="absolute bottom-6 right-5 z-30 flex flex-col gap-2.5">
                 <button
-                  onTouchStart={() => (touchStateRef.current.boost = true)}
-                  onTouchEnd={() => (touchStateRef.current.boost = false)}
-                  className="w-16 h-16 rounded-full border border-amber-400/40 bg-amber-500/20 active:bg-amber-500/50 backdrop-blur-md text-amber-300 flex items-center justify-center font-bold text-xs"
+                  onTouchStart={(e) => { if (e && e.stopPropagation) e.stopPropagation(); touchStateRef.current.boost = true; }}
+                  onTouchEnd={(e) => { if (e && e.stopPropagation) e.stopPropagation(); touchStateRef.current.boost = false; }}
+                  onTouchCancel={(e) => { if (e && e.stopPropagation) e.stopPropagation(); touchStateRef.current.boost = false; }}
+                  className="w-14 h-14 rounded-full border border-amber-400/50 bg-amber-500/25 active:bg-amber-500/60 backdrop-blur-md text-amber-300 flex items-center justify-center font-bold text-xs select-none shadow-lg active:scale-95 transition-all"
                 >
                   BOOST
                 </button>
                 <button
-                  onTouchStart={() => (touchStateRef.current.brake = true)}
-                  onTouchEnd={() => (touchStateRef.current.brake = false)}
-                  className="w-16 h-16 rounded-full border border-slate-600 bg-slate-900/60 active:bg-slate-700 backdrop-blur-md text-slate-300 flex items-center justify-center font-bold text-xs"
+                  onTouchStart={(e) => { if (e && e.stopPropagation) e.stopPropagation(); touchStateRef.current.brake = true; }}
+                  onTouchEnd={(e) => { if (e && e.stopPropagation) e.stopPropagation(); touchStateRef.current.brake = false; }}
+                  onTouchCancel={(e) => { if (e && e.stopPropagation) e.stopPropagation(); touchStateRef.current.brake = false; }}
+                  className="w-14 h-14 rounded-full border border-slate-600 bg-slate-900/70 active:bg-slate-700 backdrop-blur-md text-slate-300 flex items-center justify-center font-bold text-xs select-none shadow-lg active:scale-95 transition-all"
                 >
                   BRAKE
                 </button>
