@@ -194,18 +194,20 @@ export default function PortfolioPage() {
       <nav
         className={`fixed top-0 left-0 right-0 z-40 ${theme.navBg} backdrop-blur-xl border-b ${theme.border} transition-all duration-300`}
       >
-        <div className="max-w-[1100px] 2xl:max-w-[1360px] mx-auto px-4 sm:px-6 py-3 sm:py-4 flex items-center justify-between">
+        <div className="max-w-[1100px] 2xl:max-w-[1360px] mx-auto px-3 sm:px-6 py-2.5 sm:py-4 flex items-center justify-between gap-2">
           {/* Logo */}
           <a
             href="#"
-            className="flex items-center gap-2.5 sm:gap-3 no-underline group"
+            className="flex items-center gap-2 sm:gap-3 no-underline group min-w-0 flex-shrink"
             onClick={(e) => {
               e.preventDefault();
               window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           >
-            <MBLogo isDark={isDark} size={36} />
-            <span className={`font-semibold text-base sm:text-[17px] tracking-wide ${theme.textHeader} group-hover:${isDark ? 'text-cyan-400' : 'text-[#d97706]'} transition-colors`}>
+            <div className="flex-shrink-0">
+              <MBLogo isDark={isDark} size={34} />
+            </div>
+            <span className={`font-semibold text-sm sm:text-[17px] tracking-tight sm:tracking-wide whitespace-nowrap truncate ${theme.textHeader} group-hover:${isDark ? 'text-cyan-400' : 'text-[#d97706]'} transition-colors`}>
               Mohit Bellwani
             </span>
           </a>
@@ -224,26 +226,27 @@ export default function PortfolioPage() {
             ))}
           </div>
 
-          {/* Right: Theme Toggle + Socials + Resume + Mobile Menu */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Right: Journey Mode + Theme Toggle + Socials + Mobile Menu */}
+          <div className="flex items-center gap-1.5 sm:gap-3 flex-shrink-0">
             {/* Journey Mode Link */}
             <a
               href="/journey"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-mono font-bold transition-all no-underline"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-[11px] sm:text-xs font-mono font-bold transition-all no-underline whitespace-nowrap flex-shrink-0"
               title="Launch Interactive Space Journey Mode"
             >
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>Journey Mode</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
+              <span className="sm:hidden">Journey</span>
+              <span className="hidden sm:inline">Journey Mode</span>
             </a>
 
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className={`w-10 h-10 rounded-xl border ${theme.border} ${theme.cardBg} flex items-center justify-center cursor-pointer text-base transition-all duration-300 ${theme.accentLight} hover:${isDark ? 'border-cyan-400/50' : 'border-[#d97706]/50'}`}
+              className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl border ${theme.border} ${theme.cardBg} flex items-center justify-center cursor-pointer text-base transition-all duration-300 ${theme.accentLight} hover:${isDark ? 'border-cyan-400/50' : 'border-[#d97706]/50'} flex-shrink-0`}
               title="Toggle theme"
             >
-              {isDark ? <Sun size={18} /> : <Moon size={18} />}
+              {isDark ? <Sun size={17} /> : <Moon size={17} />}
             </button>
 
             {/* Desktop Socials & Resume */}
@@ -283,9 +286,9 @@ export default function PortfolioPage() {
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               aria-label="Toggle mobile menu"
-              className={`lg:hidden w-10 h-10 rounded-xl border ${theme.border} ${theme.cardBg} flex items-center justify-center cursor-pointer ${theme.textMuted} hover:${isDark ? 'text-cyan-400' : 'text-[#d97706]'} transition-colors`}
+              className={`lg:hidden w-9 h-9 sm:w-10 sm:h-10 rounded-xl border ${theme.border} ${theme.cardBg} flex items-center justify-center cursor-pointer ${theme.textMuted} hover:${isDark ? 'text-cyan-400' : 'text-[#d97706]'} transition-colors flex-shrink-0`}
             >
-              {isMobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+              {isMobileMenuOpen ? <X size={19} /> : <Menu size={19} />}
             </button>
           </div>
         </div>
@@ -309,6 +312,13 @@ export default function PortfolioPage() {
               <MobileNavItem section="projects" active={activeSection} onClick={scrollToSection} icon={Code2} label="Projects" isDark={isDark} />
               <MobileNavItem section="education" active={activeSection} onClick={scrollToSection} icon={GraduationCap} label="Education" isDark={isDark} />
               <MobileNavItem section="contact" active={activeSection} onClick={scrollToSection} icon={Mail} label="Contact" isDark={isDark} />
+              <a
+                href="/journey"
+                className="mt-2 px-4 py-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 flex items-center gap-3 text-sm font-mono font-bold no-underline"
+              >
+                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Launch Journey Mode (3D Space)</span>
+              </a>
             </div>
 
             <div className={`mt-auto pt-6 border-t ${theme.border} flex-shrink-0`}>
