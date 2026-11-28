@@ -51,8 +51,8 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     const isMobile = width < 768;
     const is4K = width >= 2560;
 
-    // Grid dimension sized generously so rotated 45° diamond extends well past ALL 4 corners on mobile, desktop & ultrawide
-    const GRID_SIZE = isMobile ? 48 : is4K ? 76 : 68;
+    // Grid dimension sized generously so rotated 45° diamond extends well past ALL 4 corners at dramatic isometric pitch
+    const GRID_SIZE = isMobile ? 54 : is4K ? 82 : 74;
     const CUBE_SIZE = 0.9;
     const CUBE_HEIGHT = 2.6;
     const SPACING = 1.0;
@@ -79,20 +79,18 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         camera.position.set(0, 4.5, 23);
         camera.lookAt(0, 0.4, 0);
       } else {
-        // Isometric 45° view
+        // Isometric angled view — showcases tall 3D vertical column walls while covering 100% of corners
         if (asp < 1.0) {
-          // Mobile portrait: steeper framing covers top & bottom corners 100% edge-to-edge
-          camera.fov = 38;
-          camera.position.set(0, 16.5, 16.0);
+          camera.fov = 42;
+          camera.position.set(0, 17.2, 20.8);
         } else if (asp > 2.0) {
-          camera.fov = 32;
-          camera.position.set(0, 13.5, 16.5);
-        } else {
-          // Standard desktop / laptop
           camera.fov = 34;
-          camera.position.set(0, 14.2, 17.2);
+          camera.position.set(0, 14.8, 19.5);
+        } else {
+          camera.fov = 36;
+          camera.position.set(0, 15.2, 20.2);
         }
-        camera.lookAt(0, -0.2, 0);
+        camera.lookAt(0, -0.55, 0);
       }
       camera.updateProjectionMatrix();
     };
@@ -336,6 +334,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     // Animation Loop
     let animId = null;
     const clock = new THREE.Clock();
+    let lastAutoPulseTime = 0;
 
     const animate = () => {
       const delta = Math.min(clock.getDelta(), 0.1);
@@ -345,26 +344,34 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       // Smooth damp of scroll velocity
       scrollVelocity *= 0.92;
 
-      // Idle wandering sweep across wider field so kinetic focus glides smoothly across the hero
+      // Idle wandering sweep + periodic autonomous radial wave pulse every ~4.5s for lively motion
       const isIdle = (now - lastUserInteraction) > 2200;
       if (isIdle || !isCursorActive) {
-        targetCursor.x = Math.sin(time * 0.48) * 9.0 + Math.cos(time * 0.27) * 3.0;
-        targetCursor.z = Math.cos(time * 0.36) * 8.5;
+        targetCursor.x = Math.sin(time * 0.5) * 9.5 + Math.cos(time * 0.28) * 3.2;
+        targetCursor.z = Math.cos(time * 0.38) * 8.5;
+      }
+
+      if (time - lastAutoPulseTime > 4.5 && ripples.length < 3) {
+        lastAutoPulseTime = time;
+        addRipple(
+          Math.sin(time * 0.7) * 6.0,
+          Math.cos(time * 0.5) * 5.0
+        );
       }
 
       // Smooth lerp cursor position
-      localCursor.lerp(targetCursor, isIdle ? 0.04 : 0.14);
+      localCursor.lerp(targetCursor, isIdle ? 0.045 : 0.15);
 
-      // Update ripples + emit periodic ambient diagonal neural pulse every ~4.2s
+      // Update ripples
       for (let r = ripples.length - 1; r >= 0; r--) {
         ripples[r].age += delta;
-        if (ripples[r].age > 2.8) {
+        if (ripples[r].age > 3.2) {
           ripples.splice(r, 1);
         }
       }
 
-      // Dynamic height & color updates across full viewport ocean of cubes
-      const HOVER_RADIUS = isMobile ? 5.2 : 6.4;
+      // Dynamic height & color updates across full viewport ocean of tall 3D columns
+      const HOVER_RADIUS = isMobile ? 4.8 : 5.8;
       const scrollPhase = window.scrollY * 0.008;
       let highestY = 0;
 
@@ -372,34 +379,34 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         const cube = cubes[i];
         const distToCursor = Math.hypot(cube.x - localCursor.x, cube.z - localCursor.z);
 
-        // 1. Multi-harmonic rolling architectural wave across the entire viewport
-        const primarySwell = Math.sin(cube.x * 0.24 + cube.z * 0.17 - time * 1.15 + scrollPhase) * 0.46;
-        const crossSwell = Math.cos(cube.x * 0.15 - cube.z * 0.26 + time * 0.85) * 0.34;
-        const microRipple = Math.sin((cube.x + cube.z) * 0.55 - time * 1.9) * 0.09;
+        // 1. Pronounced undulating 3D topography across entire canvas
+        const primarySwell = Math.sin(cube.x * 0.24 + cube.z * 0.18 - time * 1.15 + scrollPhase) * 0.56;
+        const crossSwell = Math.cos(cube.x * 0.16 - cube.z * 0.26 + time * 0.85) * 0.38;
+        const microRipple = Math.sin((cube.x + cube.z) * 0.55 - time * 1.9) * 0.1;
         let targetY = primarySwell + crossSwell + microRipple;
 
-        // 2. Smooth interactive cursor swell
+        // 2. Tall interactive column extrusion peak (restores rich vertical relief of previous version)
         let cursorInfluence = 0;
         if (distToCursor < HOVER_RADIUS) {
           const normDist = distToCursor / HOVER_RADIUS;
-          cursorInfluence = Math.pow(Math.cos(normDist * Math.PI * 0.5), 1.4);
-          targetY += cursorInfluence * (isMobile ? 1.1 : 1.45);
+          cursorInfluence = Math.cos(normDist * Math.PI * 0.5);
+          targetY += cursorInfluence * (isMobile ? 1.65 : 2.15);
         }
 
-        // 3. Ripple shockwaves on tap / click
+        // 3. Broad expanding architectural shockwaves
         let rippleGlow = 0;
         for (let r = 0; r < ripples.length; r++) {
           const rip = ripples[r];
           const rDist = Math.hypot(cube.x - rip.x, cube.z - rip.z);
           const wavefront = rip.age * 9.5;
           const relDist = rDist - wavefront;
-          const envelope = Math.exp(-(relDist * relDist) / 4.2) * Math.exp(-rip.age * 1.05);
-          targetY += Math.sin(relDist * 2.0) * envelope * 0.95;
+          const envelope = Math.exp(-(relDist * relDist) / 4.8) * Math.exp(-rip.age * 0.9);
+          targetY += Math.sin(relDist * 1.8) * envelope * 1.15;
           rippleGlow += Math.max(0, envelope);
         }
 
-        // Spring interpolation toward target height
-        cube.currentY += (targetY - cube.currentY) * 0.14;
+        // Responsive spring interpolation toward target height
+        cube.currentY += (targetY - cube.currentY) * 0.15;
 
         if (cube.currentY > highestY) {
           highestY = cube.currentY;
@@ -410,29 +417,28 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         dummy.updateMatrix();
         instancedMesh.setMatrixAt(i, dummy.matrix);
 
-        // Normalized wave crest factor (0..1) drives rich cyan-indigo topography without white glare blowout
-        const crestFactor = THREE.MathUtils.clamp((cube.currentY + 0.55) / 1.45, 0, 1);
+        // Normalized height crest drives crisp indigo-cyan / warm-gold 3D depth contrast without bloom glare
+        const crestFactor = THREE.MathUtils.clamp((cube.currentY + 0.65) / 1.8, 0, 1);
 
         if (isDark) {
-          const glow = Math.min(1.0, cursorInfluence * 0.85 + rippleGlow * 0.9);
-          // Smooth gradient from deep obsidian (#0c1324) -> steel sapphire -> electric cyan/violet crest (no harsh >1.0 white blowout)
-          const baseR = 0.045 + crestFactor * 0.055;
-          const baseG = 0.075 + crestFactor * 0.18;
-          const baseB = 0.145 + crestFactor * 0.36;
+          const glow = Math.min(1.0, cursorInfluence * 0.82 + rippleGlow * 0.85);
+          // Deep shaded valleys -> electric sapphire-indigo slopes -> luminous cyan crests (clamped <= 1.05, zero blowout!)
+          const baseR = 0.025 + crestFactor * 0.065;
+          const baseG = 0.045 + crestFactor * 0.21;
+          const baseB = 0.105 + crestFactor * 0.42;
 
-          tempColor.r = THREE.MathUtils.lerp(baseR, 0.18, glow);
-          tempColor.g = THREE.MathUtils.lerp(baseG, 0.72, glow);
-          tempColor.b = THREE.MathUtils.lerp(baseB, 1.05, glow);
+          tempColor.r = THREE.MathUtils.lerp(baseR, 0.16, glow);
+          tempColor.g = THREE.MathUtils.lerp(baseG, 0.7, glow);
+          tempColor.b = THREE.MathUtils.lerp(baseB, 1.02, glow);
         } else {
-          const glow = Math.min(1.0, cursorInfluence * 0.8 + rippleGlow * 0.85);
-          // Warm ceramic stone with brushed amber/gold crests
-          const baseR = 0.91 + crestFactor * 0.05;
-          const baseG = 0.89 + crestFactor * 0.01 - crestFactor * 0.04;
-          const baseB = 0.85 - crestFactor * 0.09;
+          const glow = Math.min(1.0, cursorInfluence * 0.78 + rippleGlow * 0.82);
+          const baseR = 0.90 + crestFactor * 0.06;
+          const baseG = 0.88 + crestFactor * 0.01 - crestFactor * 0.04;
+          const baseB = 0.84 - crestFactor * 0.1;
 
           tempColor.r = THREE.MathUtils.lerp(baseR, 0.96, glow);
-          tempColor.g = THREE.MathUtils.lerp(baseG, 0.68, glow);
-          tempColor.b = THREE.MathUtils.lerp(baseB, 0.24, glow);
+          tempColor.g = THREE.MathUtils.lerp(baseG, 0.67, glow);
+          tempColor.b = THREE.MathUtils.lerp(baseB, 0.22, glow);
         }
 
         instancedMesh.setColorAt(i, tempColor);
@@ -448,9 +454,9 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
 
       // Subtle camera parallax tilt following mouse on isometric view
       if (isCursorActive && cameraAngle === 'isometric') {
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, mouseNdc.x * 1.1, 0.04);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, (width < 768 ? 16.5 : 14.2) - mouseNdc.y * 0.9, 0.04);
-        camera.lookAt(0, -0.2, 0);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, mouseNdc.x * 1.4, 0.04);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, (width < 768 ? 17.2 : 15.2) - mouseNdc.y * 1.1, 0.04);
+        camera.lookAt(0, -0.55, 0);
       }
 
       // Render
