@@ -51,11 +51,10 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     const isMobile = width < 768;
     const is4K = width >= 2560;
 
-    // Grid dimension sized generously so it stretches beyond the viewport frustum in all directions
-    // 32 on mobile portrait, 48 on desktop, 54 on 4K ultrawide
-    const GRID_SIZE = isMobile ? 32 : is4K ? 54 : 48;
-    const CUBE_SIZE = 0.88;
-    const CUBE_HEIGHT = 2.4;
+    // Grid dimension sized generously so rotated 45° diamond extends well past ALL 4 corners on mobile, desktop & ultrawide
+    const GRID_SIZE = isMobile ? 48 : is4K ? 76 : 68;
+    const CUBE_SIZE = 0.9;
+    const CUBE_HEIGHT = 2.6;
     const SPACING = 1.0;
     const TOTAL_COUNT = GRID_SIZE * GRID_SIZE;
 
@@ -82,19 +81,18 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       } else {
         // Isometric 45° view
         if (asp < 1.0) {
-          // Mobile portrait: adjust FOV & position so vertical height is fully covered
-          camera.fov = 44;
-          camera.position.set(0, 18, 22);
+          // Mobile portrait: steeper framing covers top & bottom corners 100% edge-to-edge
+          camera.fov = 38;
+          camera.position.set(0, 16.5, 16.0);
         } else if (asp > 2.0) {
-          // Ultrawide
-          camera.fov = 34;
-          camera.position.set(0, 15, 19);
+          camera.fov = 32;
+          camera.position.set(0, 13.5, 16.5);
         } else {
           // Standard desktop / laptop
-          camera.fov = 36;
-          camera.position.set(0, 15.5, 19.5);
+          camera.fov = 34;
+          camera.position.set(0, 14.2, 17.2);
         }
-        camera.lookAt(0, -0.6, 0);
+        camera.lookAt(0, -0.2, 0);
       }
       camera.updateProjectionMatrix();
     };
@@ -114,35 +112,39 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       return;
     }
 
-    const dpr = Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    // Dark: reduced by ~12% to eliminate glare blowout; Light: boosted by 5% for warm balance
-    renderer.toneMappingExposure = isDark ? 1.19 : 1.21;
+    // Crisp dark contrast without white glare wash; balanced warm exposure for light mode
+    renderer.toneMappingExposure = isDark ? 0.92 : 1.05;
 
-    // Post-processing Effect Composer with Bloom
+    // Subtle HDR Bloom Composer with WebGL2 MSAA so beveled cube edges stay razor-sharp
     let composer = null;
+    let composerRT = null;
     let bloomPass = null;
     try {
-      composer = new EffectComposer(renderer);
-      const renderPass = new RenderPass(scene, camera);
-      composer.addPass(renderPass);
+      composerRT = new THREE.WebGLRenderTarget(
+        Math.max(1, Math.floor(width * dpr)),
+        Math.max(1, Math.floor(height * dpr)),
+        { type: THREE.HalfFloatType, samples: 2 }
+      );
+      composer = new EffectComposer(renderer, composerRT);
+      composer.setPixelRatio(dpr);
+      composer.setSize(width, height);
+      composer.addPass(new RenderPass(scene, camera));
 
-      // In Light Mode, threshold MUST be > 1.0 so the light background never blooms!
-      const bloomThreshold = isDark ? 0.72 : 1.05;
-      const bloomStrength = isDark ? bloomIntensity * 0.88 : bloomIntensity * 0.58;
+      const bloomThreshold = isDark ? 0.98 : 1.05;
+      const bloomStrength = isDark ? Math.min(0.28, bloomIntensity * 0.2) : bloomIntensity * 0.25;
 
       bloomPass = new UnrealBloomPass(
         new THREE.Vector2(width, height),
         bloomStrength,
-        isDark ? 0.38 : 0.35,
+        0.26,
         bloomThreshold
       );
       composer.addPass(bloomPass);
-
-      const outputPass = new OutputPass();
-      composer.addPass(outputPass);
+      composer.addPass(new OutputPass());
     } catch (err) {
       console.warn('Post-processing fallback to direct render:', err);
       composer = null;
@@ -213,35 +215,35 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
     instancedMesh.instanceMatrix.needsUpdate = true;
     if (instancedMesh.instanceColor) instancedMesh.instanceColor.needsUpdate = true;
 
-    // Lighting Setup: Dark lowered by 10-15% (smooth classy blue), Light boosted by 5%
+    // Architectural Studio Lighting — crisp specular rims without harsh central hotspot glare
     const ambientLight = new THREE.AmbientLight(
-      isDark ? 0x070b16 : 0xfef3c7,
-      isDark ? 0.88 : 1.365
+      isDark ? 0x0f172a : 0xfef3c7,
+      isDark ? 1.15 : 1.32
     );
     scene.add(ambientLight);
 
     const dirLight1 = new THREE.DirectionalLight(
       isDark ? 0x38bdf8 : 0xffedd5,
-      isDark ? 1.32 : 1.47
+      isDark ? 1.45 : 1.35
     );
-    dirLight1.position.set(-14, 24, 14);
+    dirLight1.position.set(-16, 26, 16);
     scene.add(dirLight1);
 
     const dirLight2 = new THREE.DirectionalLight(
       isDark ? 0x818cf8 : 0xbfdbfe,
-      isDark ? 0.75 : 0.735
+      isDark ? 0.95 : 0.72
     );
-    dirLight2.position.set(14, 12, -14);
+    dirLight2.position.set(18, 14, -18);
     scene.add(dirLight2);
 
-    // Hero Point Light that follows the active elevated cube
+    // Subtle localized accent light following cursor cleanly (no 21.0 blinding flare)
     const heroPointLight = new THREE.PointLight(
-      isDark ? 0x93c5fd : 0xf59e0b,
-      isDark ? 21.0 : 18.9,
-      9.0,
-      1.7
+      isDark ? 0x38bdf8 : 0xf59e0b,
+      isDark ? 3.4 : 4.2,
+      12.0,
+      1.6
     );
-    heroPointLight.position.set(0, 2, 0);
+    heroPointLight.position.set(0, 2.5, 0);
     scene.add(heroPointLight);
 
     // Math Raycasting Plane (invisible, O(1) performance)
@@ -343,58 +345,61 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
       // Smooth damp of scroll velocity
       scrollVelocity *= 0.92;
 
-      // Idle figure-eight wandering when user is inactive
-      const isIdle = (now - lastUserInteraction) > 2400;
+      // Idle wandering sweep across wider field so kinetic focus glides smoothly across the hero
+      const isIdle = (now - lastUserInteraction) > 2200;
       if (isIdle || !isCursorActive) {
-        targetCursor.x = Math.sin(time * 0.75) * 5.2;
-        targetCursor.z = Math.cos(time * 0.55) * 5.2;
+        targetCursor.x = Math.sin(time * 0.48) * 9.0 + Math.cos(time * 0.27) * 3.0;
+        targetCursor.z = Math.cos(time * 0.36) * 8.5;
       }
 
       // Smooth lerp cursor position
-      localCursor.lerp(targetCursor, isIdle ? 0.05 : 0.14);
+      localCursor.lerp(targetCursor, isIdle ? 0.04 : 0.14);
 
-      // Update ripples
+      // Update ripples + emit periodic ambient diagonal neural pulse every ~4.2s
       for (let r = ripples.length - 1; r >= 0; r--) {
         ripples[r].age += delta;
-        if (ripples[r].age > 2.4) {
+        if (ripples[r].age > 2.8) {
           ripples.splice(r, 1);
         }
       }
 
-      // Dynamic height & color updates
-      const HOVER_RADIUS = isMobile ? 3.8 : 4.6;
+      // Dynamic height & color updates across full viewport ocean of cubes
+      const HOVER_RADIUS = isMobile ? 5.2 : 6.4;
+      const scrollPhase = window.scrollY * 0.008;
       let highestY = 0;
 
       for (let i = 0; i < TOTAL_COUNT; i++) {
         const cube = cubes[i];
         const distToCursor = Math.hypot(cube.x - localCursor.x, cube.z - localCursor.z);
 
-        // 1. Interactive cursor elevation
-        let targetY = 0;
+        // 1. Multi-harmonic rolling architectural wave across the entire viewport
+        const primarySwell = Math.sin(cube.x * 0.24 + cube.z * 0.17 - time * 1.15 + scrollPhase) * 0.46;
+        const crossSwell = Math.cos(cube.x * 0.15 - cube.z * 0.26 + time * 0.85) * 0.34;
+        const microRipple = Math.sin((cube.x + cube.z) * 0.55 - time * 1.9) * 0.09;
+        let targetY = primarySwell + crossSwell + microRipple;
+
+        // 2. Smooth interactive cursor swell
+        let cursorInfluence = 0;
         if (distToCursor < HOVER_RADIUS) {
           const normDist = distToCursor / HOVER_RADIUS;
-          targetY = Math.cos(normDist * Math.PI * 0.5) * (isMobile ? 1.35 : 1.75);
+          cursorInfluence = Math.pow(Math.cos(normDist * Math.PI * 0.5), 1.4);
+          targetY += cursorInfluence * (isMobile ? 1.1 : 1.45);
         }
 
-        // 2. Ambient subtle breathing wave + scroll wave offset
-        const ambientWave =
-          Math.sin(cube.x * 0.32 + time * 1.5 + scrollVelocity * 2.0) *
-          Math.cos(cube.z * 0.32 + time * 1.2) *
-          0.22;
-        targetY += ambientWave;
-
-        // 3. Ripple shockwaves
+        // 3. Ripple shockwaves on tap / click
+        let rippleGlow = 0;
         for (let r = 0; r < ripples.length; r++) {
           const rip = ripples[r];
           const rDist = Math.hypot(cube.x - rip.x, cube.z - rip.z);
-          const wavefront = rip.age * 8.8;
+          const wavefront = rip.age * 9.5;
           const relDist = rDist - wavefront;
-          const envelope = Math.exp(-(relDist * relDist) / 3.8) * Math.exp(-rip.age * 1.2);
-          targetY += Math.sin(relDist * 2.2) * envelope * 0.9;
+          const envelope = Math.exp(-(relDist * relDist) / 4.2) * Math.exp(-rip.age * 1.05);
+          targetY += Math.sin(relDist * 2.0) * envelope * 0.95;
+          rippleGlow += Math.max(0, envelope);
         }
 
         // Spring interpolation toward target height
-        cube.currentY += (targetY - cube.currentY) * 0.16;
+        cube.currentY += (targetY - cube.currentY) * 0.14;
 
         if (cube.currentY > highestY) {
           highestY = cube.currentY;
@@ -405,48 +410,29 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
         dummy.updateMatrix();
         instancedMesh.setMatrixAt(i, dummy.matrix);
 
-        // 4. Color modulation matching Franky Hung's Lit Cube Grid
+        // Normalized wave crest factor (0..1) drives rich cyan-indigo topography without white glare blowout
+        const crestFactor = THREE.MathUtils.clamp((cube.currentY + 0.55) / 1.45, 0, 1);
+
         if (isDark) {
-          if (distToCursor < 0.95) {
-            // Active Center Cube: Balanced Luminous Cyan/White (reduced by 12% to eliminate glare blowout)
-            tempColor.setRGB(2.28, 2.37, 2.64);
-          } else if (distToCursor < HOVER_RADIUS) {
-            // Surrounding lit cubes: neon cyan/indigo gradient with balanced falloff (-12% glare)
-            const ratio = (distToCursor - 0.95) / (HOVER_RADIUS - 0.95);
-            const intensity = Math.pow(1 - ratio, 1.6);
-            tempColor.r = THREE.MathUtils.lerp(0.04, 0.22, intensity);
-            tempColor.g = THREE.MathUtils.lerp(0.065, 0.57, intensity);
-            tempColor.b = THREE.MathUtils.lerp(0.12, 1.28, intensity);
-          } else {
-            // Resting background cubes: deep obsidian / midnight navy
-            const waveGlow = Math.max(0, ambientWave * 0.04);
-            tempColor.setRGB(
-              0.035 + waveGlow,
-              0.055 + waveGlow * 1.2,
-              0.10 + waveGlow * 2.0
-            );
-          }
+          const glow = Math.min(1.0, cursorInfluence * 0.85 + rippleGlow * 0.9);
+          // Smooth gradient from deep obsidian (#0c1324) -> steel sapphire -> electric cyan/violet crest (no harsh >1.0 white blowout)
+          const baseR = 0.045 + crestFactor * 0.055;
+          const baseG = 0.075 + crestFactor * 0.18;
+          const baseB = 0.145 + crestFactor * 0.36;
+
+          tempColor.r = THREE.MathUtils.lerp(baseR, 0.18, glow);
+          tempColor.g = THREE.MathUtils.lerp(baseG, 0.72, glow);
+          tempColor.b = THREE.MathUtils.lerp(baseB, 1.05, glow);
         } else {
-          // Light Mode: Clean Warm Alabaster Ceramic with Golden Amber Solar Crest (+5% illumination balance)
-          if (distToCursor < 0.95) {
-            // Active Center Cube in Light Mode: Solar Golden-Amber (+5% intensity boost)
-            tempColor.setRGB(1.47, 1.10, 0.37);
-          } else if (distToCursor < HOVER_RADIUS) {
-            const ratio = (distToCursor - 0.95) / (HOVER_RADIUS - 0.95);
-            const intensity = Math.pow(1 - ratio, 1.4);
-            // Blend from radiant golden amber (0.96, 0.65, 0.15) to warm alabaster ceramic (0.93, 0.91, 0.87)
-            tempColor.r = THREE.MathUtils.lerp(0.93, 0.96, intensity);
-            tempColor.g = THREE.MathUtils.lerp(0.91, 0.68, intensity);
-            tempColor.b = THREE.MathUtils.lerp(0.87, 0.22, intensity);
-          } else {
-            // Resting cubes: warm alabaster with subtle ambient wave shading
-            const waveShade = ambientWave * 0.02;
-            tempColor.setRGB(
-              0.93 + waveShade,
-              0.91 + waveShade,
-              0.87 + waveShade
-            );
-          }
+          const glow = Math.min(1.0, cursorInfluence * 0.8 + rippleGlow * 0.85);
+          // Warm ceramic stone with brushed amber/gold crests
+          const baseR = 0.91 + crestFactor * 0.05;
+          const baseG = 0.89 + crestFactor * 0.01 - crestFactor * 0.04;
+          const baseB = 0.85 - crestFactor * 0.09;
+
+          tempColor.r = THREE.MathUtils.lerp(baseR, 0.96, glow);
+          tempColor.g = THREE.MathUtils.lerp(baseG, 0.68, glow);
+          tempColor.b = THREE.MathUtils.lerp(baseB, 0.24, glow);
         }
 
         instancedMesh.setColorAt(i, tempColor);
@@ -462,9 +448,9 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
 
       // Subtle camera parallax tilt following mouse on isometric view
       if (isCursorActive && cameraAngle === 'isometric') {
-        camera.position.x = THREE.MathUtils.lerp(camera.position.x, mouseNdc.x * 1.6, 0.04);
-        camera.position.y = THREE.MathUtils.lerp(camera.position.y, (width < 768 ? 18 : 15.5) - mouseNdc.y * 1.2, 0.04);
-        camera.lookAt(0, -0.6, 0);
+        camera.position.x = THREE.MathUtils.lerp(camera.position.x, mouseNdc.x * 1.1, 0.04);
+        camera.position.y = THREE.MathUtils.lerp(camera.position.y, (width < 768 ? 16.5 : 14.2) - mouseNdc.y * 0.9, 0.04);
+        camera.lookAt(0, -0.2, 0);
       }
 
       // Render
@@ -504,6 +490,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
 
       geometry.dispose();
       material.dispose();
+      if (composerRT) composerRT.dispose();
       renderer.dispose();
       if (composer) composer.dispose();
     };
@@ -535,7 +522,7 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
           outline: 'none'
         }}
       />
-      {/* Subtle vignette darkening towards edges */}
+      {/* Subtle vignette darkening towards outer edges so full cube waves stay visible */}
       <div
         style={{
           position: 'absolute',
@@ -545,8 +532,8 @@ const LitCubeGrid = forwardRef(function LitCubeGrid(
           height: '100%',
           pointerEvents: 'none',
           background: isDark
-            ? 'radial-gradient(circle at 50% 50%, transparent 45%, rgba(8, 9, 14, 0.72) 100%)'
-            : 'radial-gradient(circle at 50% 50%, transparent 50%, rgba(245, 240, 232, 0.6) 100%)',
+            ? 'radial-gradient(circle at 50% 50%, transparent 58%, rgba(8, 9, 14, 0.48) 100%)'
+            : 'radial-gradient(circle at 50% 50%, transparent 55%, rgba(245, 240, 232, 0.42) 100%)',
           transition: 'background 0.5s ease'
         }}
       />
