@@ -28,6 +28,8 @@ import {
   CheckCircle2,
   ChevronUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Navigation
 } from 'lucide-react';
 import { INITIAL_RESUME_DATA } from '../data/resumeData';
@@ -68,10 +70,15 @@ export default function Portfolio4KJourney() {
   const [isBoosting, setIsBoosting] = useState(false);
   const [isLoaded, setIsLoaded] = useState(false);
   const [isMobile, setIsMobile] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showFsBanner, setShowFsBanner] = useState(false);
 
   const { profile } = INITIAL_RESUME_DATA;
 
   // Refs synced without restarting the WebGL scene
+  const hasAttemptedAutoFsRef = useRef(false);
+  const fsTimerRef = useRef(null);
+  const carouselSwipeStartXRef = useRef(null);
   const warpToSectorRef = useRef(null);
   const landNowRef = useRef(null);
   const currentChapterRef = useRef(0);
@@ -879,31 +886,34 @@ export default function Portfolio4KJourney() {
         pad.innerRing.rotation.z -= 0.012;
       });
 
-      // ─── DELTA-NORMALIZED CINEMATIC CHASE CAMERA ───
+      // ─── ASPECT-AWARE CINEMATIC CHASE CAMERA (Full Monument + Full Pad + Clear Card Framing) ───
       const isTechStation = isLanded && currentChapterRef.current === 4;
-      const targetFov = (isMob ? 52 : isTechStation ? 48 : 44) + speedRatio * 7.5 + (activeBoost ? 4.5 : 0);
+      const aspect = width / Math.max(1, height);
+      const portraitBoostFov = aspect < 0.82 ? THREE.MathUtils.clamp(68 + (0.65 - aspect) * 28, 60, 78) : 58;
+      const baseFov = isMob ? portraitBoostFov : isTechStation ? 50 : 48;
+      const targetFov = baseFov + speedRatio * 7.0 + (activeBoost ? 4.0 : 0);
       camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-5.0 * delta));
       camera.updateProjectionMatrix();
 
       const camDistance = isLanded
         ? isMob
           ? isTechStation
-            ? 19.0
-            : 21.5
+            ? 25.0
+            : 28.5
           : isTechStation
-          ? 14.8
-          : 17.5
-        : (isMob ? 21.5 : 16.5) + speedRatio * 3.8;
+          ? 18.0
+          : 23.0
+        : (isMob ? 23.5 : 17.5) + speedRatio * 3.8;
 
       const camHeight = isLanded
         ? isMob
           ? isTechStation
-            ? 5.8
-            : 7.2
+            ? 6.6
+            : 8.2
           : isTechStation
-          ? 4.8
-          : 5.5
-        : (isMob ? 8.2 : 5.8) + speedRatio * 1.4;
+          ? 5.8
+          : 7.0
+        : (isMob ? 8.6 : 6.0) + speedRatio * 1.4;
 
       desiredCamPos.set(
         flightState.x - Math.sin(flightState.yaw) * camDistance,
@@ -929,19 +939,19 @@ export default function Portfolio4KJourney() {
       const camFollowAlpha = 1 - Math.exp(-6.5 * delta);
       camera.position.lerp(desiredCamPos, camFollowAlpha);
 
-      // LookAt framing across expanded deep-space distances
-      const lookDist = isTechStation ? 18.0 : isLanded ? 13.0 : 6.0 + speedRatio * 2.5;
+      // LookAt framing keeps entire octagon pad, ship, monument & holographic label inside safe zone
+      const lookDist = isTechStation ? 22.0 : isLanded ? 20.0 : 6.5 + speedRatio * 2.5;
       const targetLookY = isTechStation
         ? isMob
-          ? 3.2
-          : 4.2
+          ? 2.2
+          : 4.8
         : isMob
         ? isLanded
-          ? flightState.y + 1.0
-          : flightState.y + 0.15
+          ? flightState.y + 1.4
+          : flightState.y + 0.25
         : isLanded
-        ? flightState.y + 2.6
-        : flightState.y + 0.8;
+        ? flightState.y + 3.6
+        : flightState.y + 0.9;
 
       desiredLookAt.set(
         flightState.x + Math.sin(flightState.yaw) * lookDist,
@@ -1048,9 +1058,54 @@ export default function Portfolio4KJourney() {
     updateThumbVisual(0, 0);
   };
 
+  const requestFullscreenSafe = () => {
+    const el = document.documentElement;
+    if (el.requestFullscreen && !document.fullscreenElement) {
+      el.requestFullscreen().catch(() => {});
+    }
+  };
+
+  useEffect(() => {
+    const onFsChange = () => {
+      const active = Boolean(document.fullscreenElement);
+      setIsFullscreen(active);
+      if (active) {
+        setShowFsBanner(true);
+        if (fsTimerRef.current) clearTimeout(fsTimerRef.current);
+        fsTimerRef.current = setTimeout(() => setShowFsBanner(false), 4500);
+      } else {
+        setShowFsBanner(false);
+      }
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+
+    // Best-effort fullscreen on initial load + automatic engage on first real user gesture (browsers require gesture)
+    if (!hasAttemptedAutoFsRef.current) {
+      requestFullscreenSafe();
+    }
+    const engageOnFirstGesture = () => {
+      if (!hasAttemptedAutoFsRef.current) {
+        hasAttemptedAutoFsRef.current = true;
+        requestFullscreenSafe();
+      }
+      window.removeEventListener('pointerdown', engageOnFirstGesture);
+      window.removeEventListener('keydown', engageOnFirstGesture);
+    };
+    window.addEventListener('pointerdown', engageOnFirstGesture, { passive: true });
+    window.addEventListener('keydown', engageOnFirstGesture, { passive: true });
+
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      window.removeEventListener('pointerdown', engageOnFirstGesture);
+      window.removeEventListener('keydown', engageOnFirstGesture);
+      if (fsTimerRef.current) clearTimeout(fsTimerRef.current);
+    };
+  }, []);
+
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
+      hasAttemptedAutoFsRef.current = true;
+      requestFullscreenSafe();
     } else {
       document.exitFullscreen().catch(() => {});
     }
@@ -1163,37 +1218,96 @@ export default function Portfolio4KJourney() {
 
           <button
             onClick={toggleFullscreen}
-            className="hidden sm:flex p-2 rounded-xl border border-slate-700/60 bg-slate-900/80 text-slate-300 hover:text-white transition-all"
-            title="Toggle Fullscreen"
+            className={`p-1.5 sm:p-2 rounded-xl border transition-all flex items-center gap-1 ${
+              isFullscreen
+                ? 'border-cyan-400/60 bg-cyan-500/20 text-cyan-300'
+                : 'border-slate-700/60 bg-slate-900/80 text-slate-300 hover:text-white'
+            }`}
+            title={isFullscreen ? 'Exit Fullscreen (ESC)' : 'Enter Fullscreen (ESC to exit)'}
           >
-            <Maximize2 size={15} />
+            {isFullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
           </button>
         </div>
       </header>
 
-      {/* Mobile Station Strip */}
-      <div className="md:hidden absolute top-[48px] left-0 right-0 z-20 flex items-center gap-1.5 px-2.5 py-1.5 overflow-x-auto no-scrollbar bg-slate-950/75 backdrop-blur-md border-b border-slate-800/60">
-        {chapters.map((ch, idx) => {
-          const isCurrent = currentChapter === idx;
+      {/* Mobile Station Carousel (Zero-scroll centered prev / active / next carousel + 6 direct pips + swipe) */}
+      <div
+        className="md:hidden absolute top-[48px] left-0 right-0 z-20 px-2.5 py-1.5 bg-slate-950/80 backdrop-blur-md border-b border-slate-800/60"
+        onTouchStart={(e) => {
+          if (e.touches && e.touches[0]) carouselSwipeStartXRef.current = e.touches[0].clientX;
+        }}
+        onTouchEnd={(e) => {
+          if (carouselSwipeStartXRef.current === null || !e.changedTouches || !e.changedTouches[0]) return;
+          const dx = e.changedTouches[0].clientX - carouselSwipeStartXRef.current;
+          carouselSwipeStartXRef.current = null;
+          if (dx > 36) {
+            navigateToStation(currentChapter > 0 ? currentChapter - 1 : chapters.length - 1);
+          } else if (dx < -36) {
+            navigateToStation((currentChapter + 1) % chapters.length);
+          }
+        }}
+      >
+        {(() => {
           const shortNames = ['01 Intro', '02 SPIT', '03 Arka', '04 SMB AI', '05 Tech', '06 Nexus'];
+          const prevIdx = currentChapter > 0 ? currentChapter - 1 : chapters.length - 1;
+          const nextIdx = (currentChapter + 1) % chapters.length;
+          const curCh = chapters[currentChapter];
           return (
-            <button
-              key={ch.id}
-              onClick={() => navigateToStation(idx)}
-              className={`flex-shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium tracking-wide transition-all active:scale-95 flex items-center gap-1.5 ${
-                isCurrent
-                  ? 'bg-cyan-500/25 text-cyan-300 border border-cyan-400/60 shadow-sm shadow-cyan-500/20 font-semibold'
-                  : 'text-slate-400 bg-slate-900/60 border border-slate-800/80 hover:text-slate-200'
-              }`}
-            >
-              <span
-                className="w-1.5 h-1.5 rounded-full"
-                style={{ backgroundColor: isCurrent ? ch.color : '#64748b' }}
-              />
-              <span>{shortNames[idx] || ch.title}</span>
-            </button>
+            <>
+              <div className="flex items-center justify-between gap-1.5">
+                <button
+                  onClick={() => navigateToStation(prevIdx)}
+                  className="flex items-center gap-0.5 px-2 py-1 rounded-full bg-slate-900/75 border border-slate-800 text-[10px] font-medium text-slate-400 active:scale-95 transition-all min-w-[72px]"
+                  aria-label="Previous station"
+                >
+                  <ChevronLeft size={12} className="text-slate-300 flex-shrink-0" />
+                  <span className="truncate">{shortNames[prevIdx]}</span>
+                </button>
+
+                <button
+                  onClick={() => navigateToStation(currentChapter)}
+                  className="flex items-center justify-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/95 border text-[11px] font-bold text-white shadow-sm transition-all flex-1 max-w-[168px]"
+                  style={{ borderColor: `${curCh.color}88` }}
+                >
+                  <span
+                    className="w-1.5 h-1.5 rounded-full flex-shrink-0 animate-pulse"
+                    style={{ backgroundColor: curCh.color }}
+                  />
+                  <span className="truncate">{shortNames[currentChapter]}</span>
+                  <span className="text-[9px] font-mono text-slate-400">
+                    {currentChapter + 1}/{chapters.length}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => navigateToStation(nextIdx)}
+                  className="flex items-center justify-end gap-0.5 px-2 py-1 rounded-full bg-slate-900/75 border border-slate-800 text-[10px] font-medium text-slate-400 active:scale-95 transition-all min-w-[72px]"
+                  aria-label="Next station"
+                >
+                  <span className="truncate">{shortNames[nextIdx]}</span>
+                  <ChevronRight size={12} className="text-slate-300 flex-shrink-0" />
+                </button>
+              </div>
+
+              <div className="flex items-center justify-center gap-1.5 mt-1.5">
+                {chapters.map((ch, idx) => {
+                  const active = currentChapter === idx;
+                  return (
+                    <button
+                      key={ch.id}
+                      onClick={() => navigateToStation(idx)}
+                      aria-label={`Jump to ${shortNames[idx]}`}
+                      className={`h-1.5 rounded-full transition-all ${
+                        active ? 'w-5' : 'w-1.5 bg-slate-700 hover:bg-slate-500'
+                      }`}
+                      style={active ? { backgroundColor: ch.color } : undefined}
+                    />
+                  );
+                })}
+              </div>
+            </>
           );
-        })}
+        })()}
       </div>
 
       {/* Flight Telemetry Dashboard (Desktop only) */}
@@ -1209,6 +1323,21 @@ export default function Portfolio4KJourney() {
           <span className="text-white font-bold">{speedKnots} KTS</span>
         </div>
       </div>
+
+      {/* Fullscreen Exit Notice Toast / Persistent Subtle Hint when active */}
+      {(showFsBanner || isFullscreen) && (
+        <div
+          className={`hidden sm:flex absolute top-14 left-1/2 -translate-x-1/2 z-30 items-center gap-2 px-3.5 py-1.5 rounded-full border border-cyan-500/40 bg-slate-950/85 backdrop-blur-md text-xs font-mono text-cyan-200 shadow-lg transition-opacity duration-500 ${
+            showFsBanner ? 'opacity-100' : 'opacity-70 hover:opacity-100'
+          }`}
+        >
+          <span>FULLSCREEN MODE</span>
+          <span className="text-slate-500">•</span>
+          <span>
+            Press <kbd className="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-white font-bold">ESC</kbd> to exit
+          </span>
+        </div>
+      )}
 
       {/* ═════ IN-FLIGHT TRANSIT STATUS PILL ═════ */}
       {navMode === 'auto' && !isDocked && (
@@ -1242,8 +1371,8 @@ export default function Portfolio4KJourney() {
       {/* ═════ DOCKED PLATFORM CHAPTER CARD ═════ */}
       {navMode === 'auto' && activeTourChapter && (
         <div
-          className={`absolute z-20 transition-all duration-700 ease-out bottom-3 left-3 right-3 sm:bottom-6 sm:w-[430px] sm:max-w-[430px] ${
-            dynamicSide === 'left' ? 'sm:left-6 sm:right-auto' : 'sm:right-6 sm:left-auto'
+          className={`absolute z-20 transition-all duration-700 ease-out bottom-3 left-3 right-3 sm:bottom-5 sm:w-[320px] md:w-[350px] lg:w-[390px] ${
+            dynamicSide === 'left' ? 'sm:left-5 sm:right-auto' : 'sm:right-5 sm:left-auto'
           } ${isDocked ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto' : 'opacity-0 translate-y-8 scale-95 pointer-events-none'}`}
         >
           <div className="p-3.5 sm:p-5 rounded-2xl border border-cyan-500/25 bg-slate-950/85 sm:bg-slate-950/30 backdrop-blur-xl sm:backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.5)] relative overflow-hidden transition-all duration-500 max-h-[58vh] sm:max-h-none flex flex-col">

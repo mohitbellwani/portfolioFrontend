@@ -825,8 +825,8 @@ export function buildSectorArchitecture(scene) {
     opacity: 0.48,
     blending: THREE.AdditiveBlending
   });
-  const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 48, 16), beamMat);
-  beamMesh.position.set(0, 28, 0);
+  const beamMesh = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.2, 34, 16), beamMat);
+  beamMesh.position.set(0, 21, 0);
   arkaGroup.add(beamMesh);
 
   const pulseRings = [];
@@ -1034,8 +1034,8 @@ export function buildSectorArchitecture(scene) {
     astPivot.add(crystal);
 
     const angle = (i / asteroidCount) * Math.PI * 2;
-    const semiX = 20.5 + (i % 3) * 4.8;
-    const semiZ = 13.0 + (i % 3) * 3.2;
+    const semiX = 15.2 + (i % 3) * 3.1;
+    const semiZ = 10.2 + (i % 3) * 2.2;
 
     // Orbital incline calculation
     const localX = Math.cos(angle) * semiX;
@@ -1097,16 +1097,17 @@ export function buildSectorArchitecture(scene) {
     accretionRingB.rotation.z = -t * 0.25;
   });
 
-  // Holographic Facility Labels floating high above landmarks
+  // Holographic Facility Labels positioned cleanly above scaled monuments (1.25x scale)
   const holoBoards = [
-    { pos: [-115, 21.0, -115], args: ['SPIT MUMBAI CITADEL', '9.53 CGPA • 3rd Rank in University', '#10b981'] },
-    { pos: [115, 21.0, -115], args: ['ARKA FINCAP LOS RELAY', '20% MTTR Reduction • Pod Analysis', '#06b6d4'] },
-    { pos: [-115, 21.0, 115], args: ['SMB CATALYST AI CORE', 'Smart Cataloging • Vikram Tea', '#8b5cf6'] },
-    { pos: [0, 21.5, -120], args: ['TECH ARSENAL BELT', 'Production Microservices & AI Pipelines', '#f59e0b'] },
-    { pos: [115, 21.0, 115], args: ['THE COMMAND NEXUS', 'Verified Resume (V13) Vault • Contact', '#38bdf8'] }
+    { pos: [-115, 22.6, -115], args: ['SPIT MUMBAI CITADEL', '9.53 CGPA • 3rd Rank in University', '#10b981'] },
+    { pos: [115, 19.6, -115], args: ['ARKA FINCAP LOS RELAY', '20% MTTR Reduction • Pod Analysis', '#06b6d4'] },
+    { pos: [-115, 19.8, 115], args: ['SMB CATALYST AI CORE', 'Smart Cataloging • Vikram Tea', '#8b5cf6'] },
+    { pos: [0, 20.4, -120], args: ['TECH ARSENAL BELT', 'Production Microservices & AI Pipelines', '#f59e0b'] },
+    { pos: [115, 19.4, 115], args: ['THE COMMAND NEXUS', 'Verified Resume (V13) Vault • Contact', '#38bdf8'] }
   ];
   holoBoards.forEach(({ pos, args }) => {
     const board = createHoloBillboard(...args);
+    board.scale.set(8.0, 2.05, 1);
     board.position.set(...pos);
     scene.add(board);
   });
