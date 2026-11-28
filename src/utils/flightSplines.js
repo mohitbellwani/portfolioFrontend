@@ -5,15 +5,15 @@ import * as THREE from 'three';
  * the Stargate (0, -14), and the Tech Asteroid Belt (0, -80).
  */
 export const CORRIDOR_HUBS = {
-  C: { x: 0, z: 24 },       // Open southern hub (south of Launch Alpha)
-  MID_W: { x: -24, z: 0 },  // Open west transit lane
-  MID_E: { x: 24, z: 0 },   // Open east transit lane
-  NW: { x: -26, z: -24 },   // Northwest basin
-  NE: { x: 26, z: -24 },    // Northeast basin
-  SW: { x: -24, z: 24 },    // Southwest basin
-  SE: { x: 24, z: 24 },     // Southeast basin
-  N_W: { x: -22, z: -42 },  // West approach to Tech Orbital Deck
-  N_E: { x: 22, z: -42 }    // East approach to Tech Orbital Deck
+  C: { x: 0, z: 42 },       // Open southern hub (south of Launch Alpha at Z=10)
+  MID_W: { x: -42, z: 0 },  // Open west transit lane
+  MID_E: { x: 42, z: 0 },   // Open east transit lane
+  NW: { x: -45, z: -42 },   // Northwest basin
+  NE: { x: 45, z: -42 },    // Northeast basin
+  SW: { x: -42, z: 42 },    // Southwest basin
+  SE: { x: 42, z: 42 },     // Southeast basin
+  N_W: { x: -38, z: -68 },  // West approach to Tech Orbital Deck (0, -76)
+  N_E: { x: 38, z: -68 }    // East approach to Tech Orbital Deck (0, -76)
 };
 
 /**
@@ -114,14 +114,14 @@ export function buildSmoothFlightSpline({
   // Entry gate located in open space in front of the landing pad, facing the landmark.
   // Special case for Pad 0 (facing +Z, Stargate behind at Z=-14): approach from open South/West arc
   // or safely clear behind Launch Pad without hitting the Stargate.
-  const entryLeadDist = 14.0;
+  const entryLeadDist = 22.0;
   let entryRaw = {
     x: destX - destFwdX * entryLeadDist,
     z: destZ - destFwdZ * entryLeadDist
   };
 
-  // Approach lead point in front of destination pad facing landmark (even Pad 0 approaches from south +Z looking toward Stargate -Z)
-  const entrySafe = resolveSafePoint(entryRaw, obstacles, 6.5);
+  // Approach lead point in front of destination pad facing landmark
+  const entrySafe = resolveSafePoint(entryRaw, obstacles, 8.5);
 
   const pts = [];
   pts.push(new THREE.Vector3(startPos.x, startPos.y, startPos.z));
@@ -150,11 +150,11 @@ export function buildSmoothFlightSpline({
     const nToZ = toTargetZ / toTargetLen;
 
     const depRaw = {
-      x: startPos.x + departDirX * 8.5 + nToX * 4.5,
-      z: startPos.z + departDirZ * 8.5 + nToZ * 4.5
+      x: startPos.x + departDirX * 14.0 + nToX * 7.5,
+      z: startPos.z + departDirZ * 14.0 + nToZ * 7.5
     };
-    const depSafe = resolveSafePoint(depRaw, obstacles, 6.5);
-    pts.push(new THREE.Vector3(depSafe.x, dockY + 2.2, depSafe.z));
+    const depSafe = resolveSafePoint(depRaw, obstacles, 8.0);
+    pts.push(new THREE.Vector3(depSafe.x, dockY + 2.8, depSafe.z));
   } else {
     // If airborne already, extend tangent smoothly
     const airDist = Math.hypot(destX - startPos.x, destZ - startPos.z);
@@ -188,9 +188,9 @@ export function buildSmoothFlightSpline({
     }
 
     for (let i = startHubIdx; i < hubs.length; i++) {
-      const h = resolveSafePoint(hubs[i], obstacles, 7.5);
+      const h = resolveSafePoint(hubs[i], obstacles, 9.0);
       const last = pts[pts.length - 1];
-      if (Math.hypot(h.x - last.x, h.z - last.z) > 8.0) {
+      if (Math.hypot(h.x - last.x, h.z - last.z) > 12.0) {
         pts.push(new THREE.Vector3(h.x, cruiseY, h.z));
       }
     }
@@ -198,20 +198,37 @@ export function buildSmoothFlightSpline({
 
   // Append smooth approach gate and final pre-touchdown alignment point
   const lastBeforeEntry = pts[pts.length - 1];
-  if (Math.hypot(entrySafe.x - lastBeforeEntry.x, entrySafe.z - lastBeforeEntry.z) > 6.5) {
-    pts.push(new THREE.Vector3(entrySafe.x, dockY + 2.0, entrySafe.z));
+  if (Math.hypot(entrySafe.x - lastBeforeEntry.x, entrySafe.z - lastBeforeEntry.z) > 9.0) {
+    pts.push(new THREE.Vector3(entrySafe.x, dockY + 2.4, entrySafe.z));
   }
 
-  const preLandRaw = { x: destX - destFwdX * 4.5, z: destZ - destFwdZ * 4.5 };
+  const preLandRaw = { x: destX - destFwdX * 6.5, z: destZ - destFwdZ * 6.5 };
 
-  pts.push(new THREE.Vector3(preLandRaw.x, dockY + 0.65, preLandRaw.z));
+  pts.push(new THREE.Vector3(preLandRaw.x, dockY + 0.75, preLandRaw.z));
   pts.push(new THREE.Vector3(destX, dockY, destZ));
 
-  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.45);
-  const totalLength = curve.getLength();
+  // Filter out near-duplicate control points (< 2.5m) so CatmullRom tangents and arc-length tables never degenerate
+  const cleanPts = [pts[0]];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const prev = cleanPts[cleanPts.length - 1];
+    const next = pts[pts.length - 1];
+    if (pts[i].distanceTo(prev) > 2.5 && pts[i].distanceTo(next) > 2.5) {
+      cleanPts.push(pts[i]);
+    }
+  }
+  const finalDest = pts[pts.length - 1];
+  if (finalDest.distanceTo(cleanPts[cleanPts.length - 1]) > 0.25) {
+    cleanPts.push(finalDest);
+  }
+  if (cleanPts.length < 2) {
+    cleanPts.push(finalDest.clone());
+  }
 
-  // Snappy deliberate cruise duration (~2.2s short hops, ~5.2s full arena arcs)
-  const duration = THREE.MathUtils.clamp(totalLength / 26.0, 2.2, 5.2);
+  const curve = new THREE.CatmullRomCurve3(cleanPts, false, 'centripetal', 0.45);
+  const totalLength = Math.max(1.0, curve.getLength());
+
+  // Balanced hyper-cruise duration across enlarged map (~2.4s short hops, ~5.4s long arcs)
+  const duration = THREE.MathUtils.clamp(totalLength / 42.0, 2.4, 5.4);
 
   return {
     curve,

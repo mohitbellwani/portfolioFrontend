@@ -66,11 +66,11 @@ function createStarSpriteTexture() {
  * Create volumetric deep-space GLSL nebula sky dome + layered soft starfield.
  */
 export function createCosmicEnvironment(scene, isMob) {
-  // Custom GLSL Nebula Dome
+  // Custom GLSL Nebula Dome (Expanded deep-space horizon)
   const nebulaUniforms = {
     uTime: { value: 0 }
   };
-  const skyGeo = new THREE.SphereGeometry(430, 48, 32);
+  const skyGeo = new THREE.SphereGeometry(720, 48, 32);
   const skyMat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -135,14 +135,14 @@ export function createCosmicEnvironment(scene, isMob) {
   const skyDome = new THREE.Mesh(skyGeo, skyMat);
   scene.add(skyDome);
 
-  // Soft Glowing Starfield
-  const starCount = isMob ? 1500 : 2800;
+  // Soft Glowing Starfield (Expanded deep space shell)
+  const starCount = isMob ? 1800 : 3400;
   const starGeo = new THREE.BufferGeometry();
   const starPositions = new Float32Array(starCount * 3);
   const starColors = new Float32Array(starCount * 3);
 
   for (let i = 0; i < starCount; i++) {
-    const radius = 210 + Math.random() * 190;
+    const radius = 340 + Math.random() * 290;
     const theta = Math.random() * Math.PI * 2;
     const phi = Math.acos(Math.random() * 2 - 1);
 
@@ -177,14 +177,14 @@ export function createCosmicEnvironment(scene, isMob) {
   const starField = new THREE.Points(starGeo, starMat);
   scene.add(starField);
 
-  // Near-Field Parallax Space Micro-Dust (soft circular bokeh particles)
-  const dustCount = isMob ? 350 : 750;
+  // Near-Field Parallax Space Micro-Dust across expanded sector
+  const dustCount = isMob ? 550 : 1200;
   const dustGeo = new THREE.BufferGeometry();
   const dustPos = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
-    dustPos[i * 3] = (Math.random() - 0.5) * 200;
-    dustPos[i * 3 + 1] = 0.5 + Math.random() * 26;
-    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 210;
+    dustPos[i * 3] = (Math.random() - 0.5) * 440;
+    dustPos[i * 3 + 1] = 0.6 + Math.random() * 34;
+    dustPos[i * 3 + 2] = (Math.random() - 0.5) * 440;
   }
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
   const dustMat = new THREE.PointsMaterial({
@@ -192,15 +192,15 @@ export function createCosmicEnvironment(scene, isMob) {
     map: starSprite,
     color: 0x7dd3fc,
     transparent: true,
-    opacity: 0.48,
+    opacity: 0.42,
     depthWrite: false,
     blending: THREE.AdditiveBlending
   });
   const cosmicDust = new THREE.Points(dustGeo, dustMat);
   scene.add(cosmicDust);
 
-  // Sleek Radial Radar Grid Floor (smooth radial fade so there is zero harsh square edge)
-  const floorGeo = new THREE.PlaneGeometry(300, 300);
+  // Expanded Sleek Radial Radar Grid Floor (smooth radial fade across 520x520 expanse)
+  const floorGeo = new THREE.PlaneGeometry(520, 520);
   floorGeo.rotateX(-Math.PI / 2);
   const floorMat = new THREE.ShaderMaterial({
     transparent: true,
@@ -220,22 +220,22 @@ export function createCosmicEnvironment(scene, isMob) {
       varying vec3 vPos;
       void main() {
         float dist = length(vPos.xz);
-        float radialFade = 1.0 - smoothstep(45.0, 145.0, dist);
+        float radialFade = 1.0 - smoothstep(85.0, 245.0, dist);
 
         // Clean fine Cartesian grid lines
-        vec2 grid = abs(fract(vPos.xz / 10.0 - 0.5) - 0.5) / fwidth(vPos.xz / 10.0);
+        vec2 grid = abs(fract(vPos.xz / 14.0 - 0.5) - 0.5) / fwidth(vPos.xz / 14.0);
         float line = 1.0 - min(min(grid.x, grid.y), 1.0);
 
-        // Subtle orbital range rings
-        float ringDist = abs(fract(dist / 30.0) - 0.5) * 30.0;
-        float ring = 1.0 - smoothstep(0.0, 0.45, ringDist);
+        // Subtle orbital range rings every 45m
+        float ringDist = abs(fract(dist / 45.0) - 0.5) * 45.0;
+        float ring = 1.0 - smoothstep(0.0, 0.55, ringDist);
 
         // Soft pulse sweep outward
-        float sweep = 0.5 + 0.5 * sin(dist * 0.14 - uTime * 1.4);
+        float sweep = 0.5 + 0.5 * sin(dist * 0.09 - uTime * 1.2);
 
-        vec3 gridCol = vec3(0.06, 0.24, 0.42) * line * 0.42;
-        vec3 ringCol = vec3(0.12, 0.55, 0.82) * ring * (0.18 + 0.12 * sweep);
-        float alpha = (line * 0.32 + ring * 0.22) * radialFade;
+        vec3 gridCol = vec3(0.05, 0.2, 0.36) * line * 0.36;
+        vec3 ringCol = vec3(0.1, 0.48, 0.74) * ring * (0.14 + 0.1 * sweep);
+        float alpha = (line * 0.28 + ring * 0.2) * radialFade;
         gl_FragColor = vec4(gridCol + ringCol, alpha);
       }
     `
@@ -539,14 +539,14 @@ export function createLandingPlatform(x, z, colorHex, label) {
   trimMesh.position.y = 0.48;
   padGroup.add(trimMesh);
 
-  // Primary glowing perimeter ring
-  const ringGeo = new THREE.TorusGeometry(5.2, 0.085, 16, 48);
+  // Primary glowing perimeter ring (crisp, controlled HDR emissive to minimize glare)
+  const ringGeo = new THREE.TorusGeometry(5.2, 0.08, 16, 48);
   const ringMat = new THREE.MeshStandardMaterial({
     color: colorHex,
     emissive: colorHex,
-    emissiveIntensity: 1.15,
-    roughness: 0.2,
-    metalness: 0.65
+    emissiveIntensity: 0.72,
+    roughness: 0.25,
+    metalness: 0.7
   });
   const ringMesh = new THREE.Mesh(ringGeo, ringMat);
   ringMesh.rotation.x = Math.PI / 2;
@@ -606,7 +606,7 @@ export function createLandingPlatform(x, z, colorHex, label) {
     padGroup.add(marker);
   });
 
-  const beaconLight = new THREE.PointLight(colorHex, 5.5, 22);
+  const beaconLight = new THREE.PointLight(colorHex, 2.4, 22);
   beaconLight.position.set(0, 3.6, 0);
   padGroup.add(beaconLight);
 
@@ -620,9 +620,10 @@ export function buildSectorArchitecture(scene) {
   const mat = createMaterialPalette();
   const animators = [];
 
-  // ── 01. STARGATE WARP ARCHWAY (0, 0, -14) behind Launch Alpha ──
+  // ── 01. STARGATE WARP ARCHWAY (0, 0, -22) behind Launch Alpha ──
   const gateGroup = new THREE.Group();
-  gateGroup.position.set(0, 0, -14);
+  gateGroup.position.set(0, 0, -22);
+  gateGroup.scale.setScalar(1.22);
 
   const gateBase = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.2, 0.9, 8), mat.hullDark);
   gateBase.position.y = 0.45;
@@ -634,7 +635,7 @@ export function buildSectorArchitecture(scene) {
 
   const neonChevrons = new THREE.Mesh(
     new THREE.TorusGeometry(5.55, 0.12, 12, 48),
-    mat.makeEmissive(0x38bdf8, 2.4)
+    mat.makeEmissive(0x38bdf8, 1.05)
   );
   neonChevrons.position.y = 6.8;
   gateGroup.add(neonChevrons);
@@ -642,7 +643,7 @@ export function buildSectorArchitecture(scene) {
   // Inner Counter-Rotating Chevron Gyro
   const innerGyro = new THREE.Mesh(
     new THREE.TorusGeometry(6.75, 0.1, 8, 24),
-    mat.makeEmissive(0x0ea5e9, 1.8)
+    mat.makeEmissive(0x0ea5e9, 0.95)
   );
   innerGyro.position.y = 6.8;
   gateGroup.add(innerGyro);
@@ -697,62 +698,80 @@ export function buildSectorArchitecture(scene) {
     innerGyro.rotation.z = t * 0.25;
   });
 
-  // ── 02. SPIT MUMBAI ACADEMIC CITADEL (-68, 0, -68) ──
+  // ── 02. SPIT MUMBAI ACADEMIC CITADEL (-115, 0, -115) ──
   const spitGroup = new THREE.Group();
-  spitGroup.position.set(-68, 0, -68);
-  const emeraldGlow = mat.makeEmissive(0x10b981, 2.2);
+  spitGroup.position.set(-115, 0, -115);
+  spitGroup.scale.setScalar(1.25);
+  const emeraldGlow = mat.makeEmissive(0x10b981, 1.05);
 
   const spitBase = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.6, 1.2, 8), mat.hullDark);
   spitBase.position.y = 0.6;
   spitGroup.add(spitBase);
-  const citadelCore = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 5.2, 9.5, 8), mat.titanium);
-  citadelCore.position.y = 5.2;
+
+  // Tapered central pedestal ending cleanly below hovering geodesic sphere
+  const citadelCore = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 4.8, 7.0, 8), mat.titanium);
+  citadelCore.position.y = 4.5;
   spitGroup.add(citadelCore);
 
-  // Geodesic Crystalline Dome Crown
+  // Observatory Emitter Cradle Ring at Pillar Crown (y = 8.1)
+  const cradleRing = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.22, 12, 32), mat.hullDark);
+  cradleRing.rotation.x = Math.PI / 2;
+  cradleRing.position.y = 8.1;
+  spitGroup.add(cradleRing);
+
+  const cradleGlow = new THREE.Mesh(new THREE.TorusGeometry(2.8, 0.08, 10, 32), emeraldGlow);
+  cradleGlow.rotation.x = Math.PI / 2;
+  cradleGlow.position.y = 8.2;
+  spitGroup.add(cradleGlow);
+
+  // Levitating Geodesic Crystalline Dome floating cleanly ABOVE the cradle (no Z-fighting / clipping)
+  const domePivot = new THREE.Group();
+  domePivot.position.y = 12.6;
+
   const domeCore = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(3.5, 2),
+    new THREE.IcosahedronGeometry(2.9, 2),
     mat.canopy
   );
-  domeCore.position.y = 10.6;
-  spitGroup.add(domeCore);
+  domePivot.add(domeCore);
 
   const domeLattice = new THREE.Mesh(
-    new THREE.IcosahedronGeometry(3.62, 1),
-    new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.7 })
+    new THREE.IcosahedronGeometry(3.08, 1),
+    new THREE.MeshBasicMaterial({ color: 0x10b981, wireframe: true, transparent: true, opacity: 0.78 })
   );
-  domeLattice.position.y = 10.6;
-  spitGroup.add(domeLattice);
+  domePivot.add(domeLattice);
 
-  // 4 Outer Buttress Towers
+  const spitOrbitRing = new THREE.Mesh(new THREE.TorusGeometry(4.9, 0.1, 12, 48), emeraldGlow);
+  spitOrbitRing.rotation.x = Math.PI / 2 + 0.28;
+  domePivot.add(spitOrbitRing);
+  spitGroup.add(domePivot);
+
+  // 4 Outer Buttress Pylons framing the hovering orb symmetrically
   for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2 + Math.PI / 4;
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(1.1, 8.2, 2.2), mat.hullLight);
-    rib.position.set(Math.cos(a) * 5.8, 4.4, Math.sin(a) * 5.8);
-    rib.rotation.y = -a + Math.PI / 2;
-    spitGroup.add(rib);
+    const arm = new THREE.Group();
+    arm.rotation.y = (i * Math.PI) / 2 + Math.PI / 4;
+    const rib = new THREE.Mesh(new THREE.BoxGeometry(1.1, 7.8, 1.8), mat.hullLight);
+    rib.position.set(5.8, 4.4, 0);
+    arm.add(rib);
 
-    const spireLight = new THREE.Mesh(new THREE.BoxGeometry(0.18, 7.6, 0.18), emeraldGlow);
-    spireLight.position.set(Math.cos(a) * 6.85, 4.4, Math.sin(a) * 6.85);
-    spitGroup.add(spireLight);
+    const spireLight = new THREE.Mesh(new THREE.BoxGeometry(0.16, 7.0, 0.16), emeraldGlow);
+    spireLight.position.set(6.42, 4.4, 0);
+    arm.add(spireLight);
+    spitGroup.add(arm);
   }
-
-  const spitOrbitRing = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.12, 12, 48), emeraldGlow);
-  spitOrbitRing.rotation.x = Math.PI / 2 + 0.25;
-  spitOrbitRing.position.y = 10.5;
-  spitGroup.add(spitOrbitRing);
   scene.add(spitGroup);
 
   animators.push((t) => {
+    domePivot.position.y = 12.6 + Math.sin(t * 1.8) * 0.35;
+    domeCore.rotation.y = -t * 0.15;
     domeLattice.rotation.y = t * 0.35;
     spitOrbitRing.rotation.z = t * 0.5;
-    spitOrbitRing.rotation.y = Math.sin(t * 0.6) * 0.2;
   });
 
-  // ── 03. ARKA FINCAP LOS TELECOM RELAY (68, 0, -68) ──
+  // ── 03. ARKA FINCAP LOS TELECOM RELAY (115, 0, -115) ──
   const arkaGroup = new THREE.Group();
-  arkaGroup.position.set(68, 0, -68);
-  const cyanGlow = mat.makeEmissive(0x06b6d4, 2.4);
+  arkaGroup.position.set(115, 0, -115);
+  arkaGroup.scale.setScalar(1.25);
+  const cyanGlow = mat.makeEmissive(0x06b6d4, 1.15);
 
   const relayBase = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.4, 1.4, 8), mat.hullDark);
   relayBase.position.y = 0.7;
@@ -761,6 +780,11 @@ export function buildSectorArchitecture(scene) {
   const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(2.0, 3.2, 6.0, 12), mat.titanium);
   pedestal.position.y = 4.2;
   arkaGroup.add(pedestal);
+
+  // Gimbal swivel ball joint connecting pedestal to tilting parabolic dish cleanly
+  const gimbalBall = new THREE.Mesh(new THREE.SphereGeometry(1.45, 16, 16), mat.hullDark);
+  gimbalBall.position.y = 7.2;
+  arkaGroup.add(gimbalBall);
 
   // Sleek Parabolic Dish via LatheGeometry
   const dishPoints = [];
@@ -826,47 +850,50 @@ export function buildSectorArchitecture(scene) {
     });
   });
 
-  // ── 04. SMB CATALYST APPLIED AI CORE (-68, 0, 68) ──
+  // ── 04. SMB CATALYST APPLIED AI CORE (-115, 0, 115) ──
   const smbGroup = new THREE.Group();
-  smbGroup.position.set(-68, 0, 68);
-  const violetGlow = mat.makeEmissive(0x8b5cf6, 2.5);
+  smbGroup.position.set(-115, 0, 115);
+  smbGroup.scale.setScalar(1.25);
+  const violetGlow = mat.makeEmissive(0x8b5cf6, 1.15);
 
   const foundryBase = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 8.6, 1.3, 6), mat.hullDark);
   foundryBase.position.y = 0.65;
   smbGroup.add(foundryBase);
 
-  // 4 Tilted Capacitor Pylons
+  // 4 Radially-Aligned Inward-Tilted Capacitor Pylons (properly nested so all 4 tilt toward core)
   for (let i = 0; i < 4; i++) {
-    const a = (i * Math.PI) / 2;
-    const pylon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 7.2, 1.4), mat.titanium);
-    pylon.position.set(Math.cos(a) * 5.6, 3.6, Math.sin(a) * 5.6);
-    pylon.rotation.y = -a;
-    pylon.rotation.z = 0.16;
-    smbGroup.add(pylon);
+    const arm = new THREE.Group();
+    arm.rotation.y = (i * Math.PI) / 2;
+    const pylon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 6.8, 1.4), mat.titanium);
+    pylon.position.set(5.8, 3.8, 0);
+    pylon.rotation.z = 0.22;
+    arm.add(pylon);
 
-    const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 5.4, 0.18), violetGlow);
-    glowStrip.position.set(Math.cos(a) * 4.95, 3.8, Math.sin(a) * 4.95);
-    smbGroup.add(glowStrip);
+    const glowStrip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 5.2, 0.22), violetGlow);
+    glowStrip.position.set(5.15, 3.9, 0);
+    glowStrip.rotation.z = 0.22;
+    arm.add(glowStrip);
+    smbGroup.add(arm);
   }
 
-  // Dyson Gyro Rings + Plasma Reactor Core
-  const gyroA = new THREE.Mesh(new THREE.TorusGeometry(4.2, 0.15, 14, 48), violetGlow);
-  gyroA.position.y = 6.2;
+  // Dyson Gyro Rings + Plasma Reactor Core elevated cleanly inside pylons
+  const gyroA = new THREE.Mesh(new THREE.TorusGeometry(3.8, 0.13, 14, 48), violetGlow);
+  gyroA.position.y = 8.4;
   smbGroup.add(gyroA);
 
-  const gyroB = new THREE.Mesh(new THREE.TorusGeometry(3.25, 0.12, 14, 42), mat.hullLight);
-  gyroB.position.y = 6.2;
+  const gyroB = new THREE.Mesh(new THREE.TorusGeometry(3.0, 0.11, 14, 42), mat.hullLight);
+  gyroB.position.y = 8.4;
   smbGroup.add(gyroB);
 
-  const plasmaCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 2), violetGlow);
-  plasmaCore.position.y = 6.2;
+  const plasmaCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.55, 2), violetGlow);
+  plasmaCore.position.y = 8.4;
   smbGroup.add(plasmaCore);
 
   const plasmaAura = new THREE.Mesh(
-    new THREE.SphereGeometry(2.35, 24, 24),
-    new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending })
+    new THREE.SphereGeometry(2.1, 24, 24),
+    new THREE.MeshBasicMaterial({ color: 0xa78bfa, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending })
   );
-  plasmaAura.position.y = 6.2;
+  plasmaAura.position.y = 8.4;
   smbGroup.add(plasmaAura);
   scene.add(smbGroup);
 
@@ -881,11 +908,12 @@ export function buildSectorArchitecture(scene) {
     plasmaAura.scale.setScalar(1.0 + Math.sin(t * 4.2) * 0.16);
   });
 
-  // ── 06. THE COMMAND NEXUS VAULT (68, 0, 68) ──
+  // ── 06. THE COMMAND NEXUS VAULT (115, 0, 115) ──
   const nexusGroup = new THREE.Group();
-  nexusGroup.position.set(68, 0, 68);
-  const nexusGlow = mat.makeEmissive(0x38bdf8, 2.4);
-  const goldGlow = mat.makeEmissive(0xf59e0b, 2.2);
+  nexusGroup.position.set(115, 0, 115);
+  nexusGroup.scale.setScalar(1.25);
+  const nexusGlow = mat.makeEmissive(0x38bdf8, 1.1);
+  const goldGlow = mat.makeEmissive(0xf59e0b, 1.05);
 
   const nexusBase = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 9.4, 1.3, 6), mat.hullDark);
   nexusBase.position.y = 0.65;
@@ -904,14 +932,14 @@ export function buildSectorArchitecture(scene) {
     nexusGroup.add(trim);
   }
 
-  // Levitating Diamond Crystal Vault Core
-  const crystalCore = new THREE.Mesh(new THREE.OctahedronGeometry(2.3, 0), nexusGlow);
+  // Levitating Diamond Crystal Vault Core cleanly suspended inside crown halo
+  const crystalCore = new THREE.Mesh(new THREE.OctahedronGeometry(1.95, 0), nexusGlow);
   crystalCore.position.y = 7.4;
   nexusGroup.add(crystalCore);
 
-  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(4.4, 0.14, 12, 48), goldGlow);
+  const crownRing = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.12, 12, 48), goldGlow);
   crownRing.rotation.x = Math.PI / 2;
-  crownRing.position.y = 9.5;
+  crownRing.position.y = 11.4;
   nexusGroup.add(crownRing);
   scene.add(nexusGroup);
 
@@ -921,25 +949,34 @@ export function buildSectorArchitecture(scene) {
     crownRing.rotation.z = -t * 0.4;
   });
 
-  // ── 05. TECH-STACK ASTEROID BELT (Centered at (0, 7.5, -80), inclined 22 deg toward viewer!) ──
-  const beltCenter = new THREE.Vector3(0, 7.5, -80);
-  const beltTiltX = 0.38; // ~22 degrees inclined orbital plane so full 3D ring faces Tech Pad (0, -46)
+  // ── 05. TECH-STACK ASTEROID BELT (Centered at (0, 8.8, -120), inclined 22 deg toward Orbital Deck!) ──
+  const beltCenter = new THREE.Vector3(0, 8.8, -120);
+  const beltTiltX = 0.38; // ~22 degrees inclined orbital plane facing Tech Deck (0, -76)
 
-  // Glowing Amber Singularity Anchor inside Asteroid Belt
-  const amberGlow = mat.makeEmissive(0xf59e0b, 2.6);
+  // Refined Amber Singularity Anchor inside Asteroid Belt (toned emissive to prevent center glare)
+  const amberGlow = mat.makeEmissive(0xf59e0b, 0.95);
   const beltAnchorGroup = new THREE.Group();
   beltAnchorGroup.position.copy(beltCenter);
 
-  const singCore = new THREE.Mesh(new THREE.IcosahedronGeometry(2.4, 2), amberGlow);
+  const singCore = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(2.1, 2),
+    new THREE.MeshStandardMaterial({
+      color: 0xb45309,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.72,
+      roughness: 0.35,
+      metalness: 0.65
+    })
+  );
   beltAnchorGroup.add(singCore);
 
-  const accretionRingA = new THREE.Mesh(new THREE.TorusGeometry(4.8, 0.12, 12, 48), amberGlow);
+  const accretionRingA = new THREE.Mesh(new THREE.TorusGeometry(5.6, 0.11, 12, 48), amberGlow);
   accretionRingA.rotation.x = Math.PI / 2 - beltTiltX;
   beltAnchorGroup.add(accretionRingA);
 
   const accretionRingB = new THREE.Mesh(
-    new THREE.TorusGeometry(7.2, 0.06, 10, 56),
-    mat.makeEmissive(0x38bdf8, 1.5)
+    new THREE.TorusGeometry(8.6, 0.06, 10, 56),
+    mat.makeEmissive(0x38bdf8, 0.85)
   );
   accretionRingB.rotation.x = Math.PI / 2 - beltTiltX;
   beltAnchorGroup.add(accretionRingB);
@@ -997,8 +1034,8 @@ export function buildSectorArchitecture(scene) {
     astPivot.add(crystal);
 
     const angle = (i / asteroidCount) * Math.PI * 2;
-    const semiX = 16.5 + (i % 3) * 4.2;
-    const semiZ = 10.5 + (i % 3) * 2.8;
+    const semiX = 20.5 + (i % 3) * 4.8;
+    const semiZ = 13.0 + (i % 3) * 3.2;
 
     // Orbital incline calculation
     const localX = Math.cos(angle) * semiX;
@@ -1062,11 +1099,11 @@ export function buildSectorArchitecture(scene) {
 
   // Holographic Facility Labels floating high above landmarks
   const holoBoards = [
-    { pos: [-68, 16.5, -68], args: ['SPIT MUMBAI CITADEL', '9.53 CGPA • 3rd Rank in University', '#10b981'] },
-    { pos: [68, 16.5, -68], args: ['ARKA FINCAP LOS RELAY', '20% MTTR Reduction • Pod Analysis', '#06b6d4'] },
-    { pos: [-68, 16.5, 68], args: ['SMB CATALYST AI CORE', 'Smart Cataloging • Vikram Tea', '#8b5cf6'] },
-    { pos: [0, 17.8, -80], args: ['TECH ARSENAL BELT', 'Production Microservices & AI Pipelines', '#f59e0b'] },
-    { pos: [68, 16.5, 68], args: ['THE COMMAND NEXUS', 'Verified Resume (V13) Vault • Contact', '#38bdf8'] }
+    { pos: [-115, 21.0, -115], args: ['SPIT MUMBAI CITADEL', '9.53 CGPA • 3rd Rank in University', '#10b981'] },
+    { pos: [115, 21.0, -115], args: ['ARKA FINCAP LOS RELAY', '20% MTTR Reduction • Pod Analysis', '#06b6d4'] },
+    { pos: [-115, 21.0, 115], args: ['SMB CATALYST AI CORE', 'Smart Cataloging • Vikram Tea', '#8b5cf6'] },
+    { pos: [0, 21.5, -120], args: ['TECH ARSENAL BELT', 'Production Microservices & AI Pipelines', '#f59e0b'] },
+    { pos: [115, 21.0, 115], args: ['THE COMMAND NEXUS', 'Verified Resume (V13) Vault • Contact', '#38bdf8'] }
   ];
   holoBoards.forEach(({ pos, args }) => {
     const board = createHoloBillboard(...args);

@@ -104,8 +104,8 @@ export default function Portfolio4KJourney() {
         id: 'prologue',
         title: 'Mohit Bellwani',
         subtitle: 'Applied AI Engineer & Application Support Specialist',
-        coord: { x: 0, z: 6, yaw: Math.PI },
-        facilityCoord: { x: 0, z: -14 },
+        coord: { x: 0, z: 10, yaw: Math.PI },
+        facilityCoord: { x: 0, z: -22 },
         color: '#38bdf8',
         icon: Rocket,
         badge: 'PROLOGUE',
@@ -120,8 +120,8 @@ export default function Portfolio4KJourney() {
         id: 'education',
         title: 'SPIT Mumbai Academic Citadel',
         subtitle: 'Bhartiya Vidya Bhavan’s Sardar Patel Institute of Technology',
-        coord: { x: -48, z: -48, yaw: -Math.PI * 0.75 },
-        facilityCoord: { x: -68, z: -68 },
+        coord: { x: -85, z: -85, yaw: -Math.PI * 0.75 },
+        facilityCoord: { x: -115, z: -115 },
         color: '#10b981',
         icon: GraduationCap,
         badge: 'EDUCATION & MERIT',
@@ -136,8 +136,8 @@ export default function Portfolio4KJourney() {
         id: 'arka-fincap',
         title: 'Arka Fincap LOS Telecom Relay',
         subtitle: 'Senior Executive Application Support',
-        coord: { x: 48, z: -48, yaw: Math.PI * 0.75 },
-        facilityCoord: { x: 68, z: -68 },
+        coord: { x: 85, z: -85, yaw: Math.PI * 0.75 },
+        facilityCoord: { x: 115, z: -115 },
         color: '#06b6d4',
         icon: Shield,
         badge: 'PRODUCTION RESILIENCE',
@@ -152,8 +152,8 @@ export default function Portfolio4KJourney() {
         id: 'smb-catalyst',
         title: 'SMB Catalyst Applied AI Core',
         subtitle: 'Applied AI Engineer (Mar 2026 - Present)',
-        coord: { x: -48, z: 48, yaw: -Math.PI * 0.25 },
-        facilityCoord: { x: -68, z: 68 },
+        coord: { x: -85, z: 85, yaw: -Math.PI * 0.25 },
+        facilityCoord: { x: -115, z: 115 },
         color: '#8b5cf6',
         icon: Sparkles,
         badge: 'APPLIED AI & PIPELINES',
@@ -168,9 +168,9 @@ export default function Portfolio4KJourney() {
         id: 'tech-stack',
         title: 'Tech-Stack Asteroid Belt',
         subtitle: 'Battle-Tested Technical Arsenal',
-        // Positioned well past Stargate (-14) at Z=-46 looking North (-Z) into tilted Asteroid Belt (-80)
-        coord: { x: 0, z: -46, yaw: Math.PI },
-        facilityCoord: { x: 0, z: -80 },
+        // Positioned in expanded North sector at Z=-76 facing inclined Asteroid Belt (-120)
+        coord: { x: 0, z: -76, yaw: Math.PI },
+        facilityCoord: { x: 0, z: -120 },
         color: '#f59e0b',
         icon: Layers,
         badge: 'SKILLS & INFRASTRUCTURE',
@@ -185,8 +185,8 @@ export default function Portfolio4KJourney() {
         id: 'nexus',
         title: 'The Command Nexus',
         subtitle: 'Direct Action Terminal & Verified Credentials',
-        coord: { x: 48, z: 48, yaw: Math.PI * 0.25 },
-        facilityCoord: { x: 68, z: 68 },
+        coord: { x: 85, z: 85, yaw: Math.PI * 0.25 },
+        facilityCoord: { x: 115, z: 115 },
         color: '#38bdf8',
         icon: Rocket,
         badge: 'DIRECT CONTACT & VAULT',
@@ -293,10 +293,10 @@ export default function Portfolio4KJourney() {
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x02040a);
-    scene.fog = new THREE.FogExp2(0x02040a, 0.0038);
+    scene.fog = new THREE.FogExp2(0x02040a, 0.0022);
 
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 900);
-    camera.position.set(0, 6.2, 22.5);
+    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 1400);
+    camera.position.set(0, 6.2, 26.5);
 
     let renderer;
     try {
@@ -314,22 +314,22 @@ export default function Portfolio4KJourney() {
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.94;
+    renderer.toneMappingExposure = 0.86;
     container.appendChild(renderer.domElement);
 
-    // Subtle PBR metallic reflection environment
+    // Subtle PBR metallic reflection environment (dialed down to prevent harsh white glare)
     let envRT = null;
     try {
       const pmrem = new THREE.PMREMGenerator(renderer);
       envRT = pmrem.fromScene(new RoomEnvironment(), 0.04);
       scene.environment = envRT.texture;
-      scene.environmentIntensity = 0.42;
+      scene.environmentIntensity = 0.28;
       pmrem.dispose();
     } catch {
       // Optional reflection fallback
     }
 
-    // HDR Selective Bloom Composer
+    // Minimal crisp HDR bloom (zero halo washout)
     let composer = null;
     let bloomPass = null;
     try {
@@ -337,21 +337,21 @@ export default function Portfolio4KJourney() {
       composer.setPixelRatio(dpr);
       composer.setSize(width, height);
       composer.addPass(new RenderPass(scene, camera));
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.32, 0.35, 0.88);
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.16, 0.24, 0.94);
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
     } catch {
       composer = null;
     }
 
-    // Cosmic Studio Lighting
-    scene.add(new THREE.AmbientLight(0x1e293b, 1.2));
-    const keySun = new THREE.DirectionalLight(0xfffbeb, 2.2);
-    keySun.position.set(-55, 80, 45);
+    // Balanced Studio Lighting
+    scene.add(new THREE.AmbientLight(0x1e293b, 0.95));
+    const keySun = new THREE.DirectionalLight(0xfffbeb, 1.45);
+    keySun.position.set(-80, 95, 65);
     scene.add(keySun);
 
-    const rimCyan = new THREE.DirectionalLight(0x38bdf8, 1.1);
-    rimCyan.position.set(60, 20, -60);
+    const rimCyan = new THREE.DirectionalLight(0x38bdf8, 0.85);
+    rimCyan.position.set(85, 25, -85);
     scene.add(rimCyan);
 
     // 1. Volumetric Nebula Sky, Soft Starfield, Parallax Dust & Radial Tactical Floor
@@ -368,19 +368,19 @@ export default function Portfolio4KJourney() {
       innerCoreMat,
       engineLight
     } = createProceduralStarfighter();
-    shipGroup.position.set(0, 0.72, 6);
+    shipGroup.position.set(0, 0.72, 10);
     scene.add(shipGroup);
 
     const wingtipTrails = createWingtipTrails(scene);
 
-    // 3. Dedicated Sculpted Landing Platforms
+    // 3. Dedicated Sculpted Landing Platforms (Expanded Deep-Space Grid)
     const landingPads = [
-      createLandingPlatform(0, 6, 0x38bdf8, '01 LAUNCH ALPHA'),
-      createLandingPlatform(-48, -48, 0x10b981, '02 CITADEL PAD'),
-      createLandingPlatform(48, -48, 0x06b6d4, '03 RELAY PAD'),
-      createLandingPlatform(-48, 48, 0x8b5cf6, '04 FOUNDRY PAD'),
-      createLandingPlatform(0, -46, 0xf59e0b, '05 ORBITAL DECK'),
-      createLandingPlatform(48, 48, 0x38bdf8, '06 NEXUS TERMINAL')
+      createLandingPlatform(0, 10, 0x38bdf8, '01 LAUNCH ALPHA'),
+      createLandingPlatform(-85, -85, 0x10b981, '02 CITADEL PAD'),
+      createLandingPlatform(85, -85, 0x06b6d4, '03 RELAY PAD'),
+      createLandingPlatform(-85, 85, 0x8b5cf6, '04 FOUNDRY PAD'),
+      createLandingPlatform(0, -76, 0xf59e0b, '05 ORBITAL DECK'),
+      createLandingPlatform(85, 85, 0x38bdf8, '06 NEXUS TERMINAL')
     ];
     landingPads.forEach((pad) => scene.add(pad.padGroup));
 
@@ -424,21 +424,21 @@ export default function Portfolio4KJourney() {
       sparkGeo.attributes.position.needsUpdate = true;
     };
 
-    // Static Obstacles aligned strictly with landmarks
+    // Static Obstacles aligned strictly with expanded landmarks
     const staticObstacles = [
-      { x: 0, z: -14, radius: 6.2 },     // Stargate Complex
-      { x: -68, z: -68, radius: 11.5 },  // SPIT Citadel
-      { x: 68, z: -68, radius: 10.0 },   // Arka Telecom Relay
-      { x: -68, z: 68, radius: 10.5 },   // SMB AI Core
-      { x: 0, z: -80, radius: 12.0 },    // Tech Asteroid Belt Singularity Core
-      { x: 68, z: 68, radius: 11.5 }     // Nexus Vault
+      { x: 0, z: -22, radius: 7.5 },      // Stargate Complex
+      { x: -115, z: -115, radius: 14.0 }, // SPIT Citadel
+      { x: 115, z: -115, radius: 12.5 },  // Arka Telecom Relay
+      { x: -115, z: 115, radius: 13.0 },  // SMB AI Core
+      { x: 0, z: -120, radius: 14.0 },    // Tech Asteroid Belt Singularity Core
+      { x: 115, z: 115, radius: 14.0 }    // Nexus Vault
     ];
 
     const SHIP_DOCK_Y = 0.72;
     const flightState = {
       x: 0,
       y: SHIP_DOCK_Y,
-      z: 6.0,
+      z: 10.0,
       vx: 0,
       vz: 0,
       yaw: Math.PI,
@@ -530,13 +530,13 @@ export default function Portfolio4KJourney() {
     // Reusable vectors for zero GC churn per frame
     const splinePos = new THREE.Vector3();
     const splineTan = new THREE.Vector3();
-    const camLookTarget = new THREE.Vector3(0, 2.8, -8);
+    const camLookTarget = new THREE.Vector3(0, 2.8, -14);
     const desiredCamPos = new THREE.Vector3();
     const desiredLookAt = new THREE.Vector3();
 
     let animId = null;
     const clock = new THREE.Clock();
-    const FREE_MAX_SPD = 42.0;
+    const FREE_MAX_SPD = 62.0;
 
     const animate = () => {
       const delta = Math.min(clock.getDelta(), 0.06);
@@ -600,53 +600,6 @@ export default function Portfolio4KJourney() {
         } else if (activeSpline) {
           activeSpline.elapsed += delta;
           const rawT = Math.min(1.0, activeSpline.elapsed / activeSpline.duration);
-          // Continuous quintic easing guarantees 0 velocity & 0 accel jerk at both launch & touchdown!
-          const u = easeQuinticInOut(rawT);
-
-          // Sample arc-length parameterized position & tangent
-          activeSpline.curve.getPointAt(u, splinePos);
-          activeSpline.curve.getTangentAt(u, splineTan);
-
-          const prevX = flightState.x;
-          const prevZ = flightState.z;
-          flightState.x = splinePos.x;
-          flightState.y = splinePos.y;
-          flightState.z = splinePos.z;
-
-          const invDt = delta > 0.0005 ? 1 / delta : 60;
-          flightState.vx = (flightState.x - prevX) * invDt;
-          flightState.vz = (flightState.z - prevZ) * invDt;
-          flightState.speed = Math.hypot(flightState.vx, flightState.vz);
-          setSpeedKnots(Math.round(flightState.speed * 4.2));
-
-          // Smooth nose heading alignment: follows curve tangent during flight, blends seamlessly into pad heading on final flare
-          const pathYaw = Math.atan2(splineTan.x, splineTan.z);
-          const finalBlend = THREE.MathUtils.smoothstep(rawT, 0.8, 0.99);
-          let yawDelta = activeSpline.targetYaw - pathYaw;
-          while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
-          while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
-          const desiredYaw = pathYaw + yawDelta * finalBlend;
-
-          let diffYaw = desiredYaw - flightState.yaw;
-          while (diffYaw > Math.PI) diffYaw -= Math.PI * 2;
-          while (diffYaw < -Math.PI) diffYaw += Math.PI * 2;
-          const yawAlpha = 1 - Math.exp(-9.5 * delta);
-          flightState.yaw += diffYaw * yawAlpha;
-
-          // Curvature-driven aerodynamic banking roll + climb/flare pitch
-          let frameTurn = flightState.yaw - prevYaw;
-          while (frameTurn > Math.PI) frameTurn -= Math.PI * 2;
-          while (frameTurn < -Math.PI) frameTurn += Math.PI * 2;
-          prevYaw = flightState.yaw;
-          const angularVel = frameTurn * invDt;
-          const targetRoll = THREE.MathUtils.clamp(-angularVel * 0.34, -0.48, 0.48) * (1 - finalBlend * 0.9);
-          const targetPitch = THREE.MathUtils.clamp(-splineTan.y * 0.72, -0.25, 0.25);
-          const attAlpha = 1 - Math.exp(-7.5 * delta);
-          flightState.roll += (targetRoll - flightState.roll) * attAlpha;
-          flightState.pitch += (targetPitch - flightState.pitch) * attAlpha;
-
-          throttle = rawT < 0.85 ? Math.sin(rawT * Math.PI) : 0.08;
-          activeBoost = rawT > 0.16 && rawT < 0.7 && activeSpline.totalLength > 35;
 
           if (rawT >= 1.0) {
             flightState.x = targetChapter.coord.x;
@@ -664,6 +617,53 @@ export default function Portfolio4KJourney() {
             if (audioEngineRef.current && !isMutedRef.current) {
               audioEngineRef.current.playDocking();
             }
+          } else {
+            // Strictly clamp u inside [0, 0.9995] so Three.js Curve.getPointAt never indexes undefined past end
+            const u = THREE.MathUtils.clamp(easeQuinticInOut(rawT), 0.0, 0.9995);
+
+            activeSpline.curve.getPointAt(u, splinePos);
+            activeSpline.curve.getTangentAt(u, splineTan);
+
+            const prevX = flightState.x;
+            const prevZ = flightState.z;
+            flightState.x = splinePos.x;
+            flightState.y = splinePos.y;
+            flightState.z = splinePos.z;
+
+            const invDt = delta > 0.0005 ? 1 / delta : 60;
+            flightState.vx = (flightState.x - prevX) * invDt;
+            flightState.vz = (flightState.z - prevZ) * invDt;
+            flightState.speed = Math.hypot(flightState.vx, flightState.vz);
+            setSpeedKnots(Math.round(flightState.speed * 4.2));
+
+            // Smooth nose heading alignment: follows curve tangent during flight, blends seamlessly into pad heading on final flare
+            const pathYaw = Math.atan2(splineTan.x, splineTan.z);
+            const finalBlend = THREE.MathUtils.smoothstep(rawT, 0.8, 0.99);
+            let yawDelta = activeSpline.targetYaw - pathYaw;
+            while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
+            while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
+            const desiredYaw = pathYaw + yawDelta * finalBlend;
+
+            let diffYaw = desiredYaw - flightState.yaw;
+            while (diffYaw > Math.PI) diffYaw -= Math.PI * 2;
+            while (diffYaw < -Math.PI) diffYaw += Math.PI * 2;
+            const yawAlpha = 1 - Math.exp(-9.5 * delta);
+            flightState.yaw += diffYaw * yawAlpha;
+
+            // Curvature-driven aerodynamic banking roll + climb/flare pitch
+            let frameTurn = flightState.yaw - prevYaw;
+            while (frameTurn > Math.PI) frameTurn -= Math.PI * 2;
+            while (frameTurn < -Math.PI) frameTurn += Math.PI * 2;
+            prevYaw = flightState.yaw;
+            const angularVel = frameTurn * invDt;
+            const targetRoll = THREE.MathUtils.clamp(-angularVel * 0.34, -0.48, 0.48) * (1 - finalBlend * 0.9);
+            const targetPitch = THREE.MathUtils.clamp(-splineTan.y * 0.72, -0.25, 0.25);
+            const attAlpha = 1 - Math.exp(-7.5 * delta);
+            flightState.roll += (targetRoll - flightState.roll) * attAlpha;
+            flightState.pitch += (targetPitch - flightState.pitch) * attAlpha;
+
+            throttle = rawT < 0.85 ? Math.sin(rawT * Math.PI) : 0.08;
+            activeBoost = rawT > 0.16 && rawT < 0.7 && activeSpline.totalLength > 35;
           }
         }
       } else {
@@ -684,8 +684,8 @@ export default function Portfolio4KJourney() {
 
         flightState.y = 2.4 + Math.sin(time * 3.4) * 0.12;
 
-        const ACCEL = activeBoost ? 72.0 : 38.0;
-        const MAX_SPD = activeBoost ? FREE_MAX_SPD : 24.0;
+        const ACCEL = activeBoost ? 105.0 : 54.0;
+        const MAX_SPD = activeBoost ? FREE_MAX_SPD : 34.0;
         const TURN_RATE = 3.0;
         const DRAG = 0.948;
 
@@ -721,7 +721,7 @@ export default function Portfolio4KJourney() {
         flightState.x += flightState.vx * delta;
         flightState.z += flightState.vz * delta;
 
-        const WORLD_BOUND = 122;
+        const WORLD_BOUND = 220;
         if (Math.abs(flightState.x) > WORLD_BOUND) {
           flightState.x = Math.sign(flightState.x) * WORLD_BOUND;
           flightState.vx *= -0.5;
@@ -804,7 +804,7 @@ export default function Portfolio4KJourney() {
       exhaustMat.color.setHex(activeBoost ? 0xf59e0b : 0x00f0ff);
       innerCoreMat.color.setHex(activeBoost ? 0xfff7ed : 0xffffff);
       engineLight.color.setHex(activeBoost ? 0xf59e0b : 0x00f0ff);
-      engineLight.intensity = isLanded ? 0.5 : 1.5 + thrustIntensity * 2.5;
+      engineLight.intensity = isLanded ? 0.3 : 1.0 + thrustIntensity * 1.4;
 
       wingtipTrails.update(shipGroup, speedRatio, activeBoost, isLanded);
 
@@ -888,22 +888,22 @@ export default function Portfolio4KJourney() {
       const camDistance = isLanded
         ? isMob
           ? isTechStation
-            ? 18.0
-            : 20.5
+            ? 19.0
+            : 21.5
           : isTechStation
-          ? 14.2
-          : 16.5
-        : (isMob ? 20.5 : 15.5) + speedRatio * 3.5;
+          ? 14.8
+          : 17.5
+        : (isMob ? 21.5 : 16.5) + speedRatio * 3.8;
 
       const camHeight = isLanded
         ? isMob
           ? isTechStation
-            ? 5.6
-            : 6.8
+            ? 5.8
+            : 7.2
           : isTechStation
-          ? 4.6
-          : 5.2
-        : (isMob ? 7.8 : 5.6) + speedRatio * 1.4;
+          ? 4.8
+          : 5.5
+        : (isMob ? 8.2 : 5.8) + speedRatio * 1.4;
 
       desiredCamPos.set(
         flightState.x - Math.sin(flightState.yaw) * camDistance,
@@ -929,18 +929,18 @@ export default function Portfolio4KJourney() {
       const camFollowAlpha = 1 - Math.exp(-6.5 * delta);
       camera.position.lerp(desiredCamPos, camFollowAlpha);
 
-      // LookAt framing: elevate slightly when docked so tall landmarks (Stargate, Citadel, Dish, Belt) sit completely in frame
-      const lookDist = isTechStation ? 14.0 : isLanded ? 9.5 : 5.5 + speedRatio * 2.5;
+      // LookAt framing across expanded deep-space distances
+      const lookDist = isTechStation ? 18.0 : isLanded ? 13.0 : 6.0 + speedRatio * 2.5;
       const targetLookY = isTechStation
         ? isMob
-          ? 2.8
-          : 3.8
+          ? 3.2
+          : 4.2
         : isMob
         ? isLanded
-          ? flightState.y + 0.8
+          ? flightState.y + 1.0
           : flightState.y + 0.15
         : isLanded
-        ? flightState.y + 2.2
+        ? flightState.y + 2.6
         : flightState.y + 0.8;
 
       desiredLookAt.set(
