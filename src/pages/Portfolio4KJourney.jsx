@@ -317,7 +317,8 @@ export default function Portfolio4KJourney() {
       return;
     }
 
-    const dpr = isMob ? Math.min(window.devicePixelRatio || 1, 1.75) : Math.min(window.devicePixelRatio || 1, 2);
+    // Balanced pixel ratio (~44% lighter GPU fill-rate on 4K/Retina screens while preserving crisp edges)
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -336,11 +337,20 @@ export default function Portfolio4KJourney() {
       // Optional reflection fallback
     }
 
-    // Minimal crisp HDR bloom (zero halo washout)
+    // Minimal crisp HDR bloom with WebGL2 MSAA render target to preserve sharp text & edges
     let composer = null;
+    let composerRT = null;
     let bloomPass = null;
     try {
-      composer = new EffectComposer(renderer);
+      composerRT = new THREE.WebGLRenderTarget(
+        Math.max(1, Math.floor(width * dpr)),
+        Math.max(1, Math.floor(height * dpr)),
+        {
+          type: THREE.HalfFloatType,
+          samples: 2
+        }
+      );
+      composer = new EffectComposer(renderer, composerRT);
       composer.setPixelRatio(dpr);
       composer.setSize(width, height);
       composer.addPass(new RenderPass(scene, camera));
@@ -544,6 +554,9 @@ export default function Portfolio4KJourney() {
     let animId = null;
     const clock = new THREE.Clock();
     const FREE_MAX_SPD = 62.0;
+    // Adaptive post-processing toggle: automatically falls back to lightweight single-pass render on slow GPUs
+    let slowFramesCount = 0;
+    let usePostFX = Boolean(composer);
 
     const animate = () => {
       const delta = Math.min(clock.getDelta(), 0.06);
@@ -965,7 +978,16 @@ export default function Portfolio4KJourney() {
       starField.rotation.y = time * 0.002;
       cosmicDust.rotation.y = time * 0.004;
 
-      if (composer) {
+      if (usePostFX && delta > 0.045) {
+        slowFramesCount++;
+        if (slowFramesCount > 35) {
+          usePostFX = false;
+        }
+      } else if (slowFramesCount > 0) {
+        slowFramesCount = Math.max(0, slowFramesCount - 1);
+      }
+
+      if (usePostFX && composer) {
         composer.render();
       } else {
         renderer.render(scene, camera);
@@ -998,6 +1020,7 @@ export default function Portfolio4KJourney() {
         audioEngineRef.current = null;
       }
       if (envRT) envRT.dispose();
+      if (composerRT) composerRT.dispose();
       if (composer) composer.dispose();
       renderer.dispose();
       if (container.contains(renderer.domElement)) {
@@ -1130,7 +1153,7 @@ export default function Portfolio4KJourney() {
         <div className="absolute inset-0 z-50 flex flex-col items-center justify-center bg-[#02040a]/95 backdrop-blur-md">
           <div className="flex items-center gap-3 text-cyan-400 font-mono text-sm tracking-widest animate-pulse">
             <Rocket size={20} className="animate-bounce" />
-            <span>INITIALIZING PROCEDURAL 4K ODYSSEY...</span>
+            <span>INITIALIZING SPACE JOURNEY MODE...</span>
           </div>
         </div>
       )}

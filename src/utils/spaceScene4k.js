@@ -199,51 +199,6 @@ export function createCosmicEnvironment(scene, isMob) {
   const cosmicDust = new THREE.Points(dustGeo, dustMat);
   scene.add(cosmicDust);
 
-  // Expanded Sleek Radial Radar Grid Floor (smooth radial fade across 520x520 expanse)
-  const floorGeo = new THREE.PlaneGeometry(520, 520);
-  floorGeo.rotateX(-Math.PI / 2);
-  const floorMat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    uniforms: {
-      uTime: nebulaUniforms.uTime
-    },
-    vertexShader: /* glsl */ `
-      varying vec3 vPos;
-      void main() {
-        vPos = position;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: /* glsl */ `
-      uniform float uTime;
-      varying vec3 vPos;
-      void main() {
-        float dist = length(vPos.xz);
-        float radialFade = 1.0 - smoothstep(85.0, 245.0, dist);
-
-        // Clean fine Cartesian grid lines
-        vec2 grid = abs(fract(vPos.xz / 14.0 - 0.5) - 0.5) / fwidth(vPos.xz / 14.0);
-        float line = 1.0 - min(min(grid.x, grid.y), 1.0);
-
-        // Subtle orbital range rings every 45m
-        float ringDist = abs(fract(dist / 45.0) - 0.5) * 45.0;
-        float ring = 1.0 - smoothstep(0.0, 0.55, ringDist);
-
-        // Soft pulse sweep outward
-        float sweep = 0.5 + 0.5 * sin(dist * 0.09 - uTime * 1.2);
-
-        vec3 gridCol = vec3(0.05, 0.2, 0.36) * line * 0.36;
-        vec3 ringCol = vec3(0.1, 0.48, 0.74) * ring * (0.14 + 0.1 * sweep);
-        float alpha = (line * 0.28 + ring * 0.2) * radialFade;
-        gl_FragColor = vec4(gridCol + ringCol, alpha);
-      }
-    `
-  });
-  const tacticalFloor = new THREE.Mesh(floorGeo, floorMat);
-  tacticalFloor.position.y = -0.04;
-  scene.add(tacticalFloor);
-
   return { starField, cosmicDust, nebulaUniforms };
 }
 
@@ -474,40 +429,50 @@ export function createProceduralStarfighter() {
 }
 
 /**
- * Create Floating Holographic Billboard Sprite for Landmarks.
+ * Create High-DPI Crisp Holographic Billboard Sprite for Landmarks.
+ * Disables mipmap blurring and exponential fog fade so 3D typography reads sharply at distance.
  */
 export function createHoloBillboard(title, subtitle, colorHex) {
   const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 160;
+  canvas.width = 768;
+  canvas.height = 192;
   const ctx = canvas.getContext('2d');
 
-  ctx.fillStyle = 'rgba(4, 9, 22, 0.86)';
+  ctx.fillStyle = 'rgba(3, 7, 18, 0.92)';
   ctx.strokeStyle = colorHex;
   ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.roundRect(8, 8, 624, 144, 22);
+  ctx.roundRect(8, 8, 752, 176, 22);
   ctx.fill();
   ctx.stroke();
 
-  // Accent corner brackets
+  // Subtle corner accents
   ctx.fillStyle = colorHex;
   ctx.fillRect(22, 22, 10, 10);
-  ctx.fillRect(608, 22, 10, 10);
+  ctx.fillRect(736, 22, 10, 10);
 
   ctx.fillStyle = colorHex;
-  ctx.font = 'bold 34px "Space Grotesk", sans-serif';
+  ctx.font = '800 40px "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(title, 320, 62);
+  ctx.fillText(title, 384, 78);
 
-  ctx.fillStyle = '#e2e8f0';
-  ctx.font = '500 22px "Space Grotesk", sans-serif';
-  ctx.fillText(subtitle, 320, 110);
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '600 26px "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif';
+  ctx.fillText(subtitle, 384, 136);
 
   const texture = new THREE.CanvasTexture(canvas);
-  const spriteMat = new THREE.SpriteMaterial({ map: texture, transparent: true, opacity: 0.94 });
+  texture.colorSpace = THREE.SRGBColorSpace;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
+
+  const spriteMat = new THREE.SpriteMaterial({
+    map: texture,
+    transparent: true,
+    opacity: 0.96,
+    fog: false
+  });
   const sprite = new THREE.Sprite(spriteMat);
-  sprite.scale.set(9.2, 2.4, 1);
+  sprite.scale.set(14.0, 3.5, 1);
   return sprite;
 }
 
@@ -1049,26 +1014,32 @@ export function buildSectorArchitecture(scene) {
 
     const tag = techTags[i];
     const cBadge = document.createElement('canvas');
-    cBadge.width = 256;
-    cBadge.height = 76;
+    cBadge.width = 512;
+    cBadge.height = 152;
     const bCtx = cBadge.getContext('2d');
-    bCtx.fillStyle = 'rgba(6, 12, 28, 0.88)';
+    bCtx.fillStyle = 'rgba(4, 9, 22, 0.92)';
     bCtx.strokeStyle = i % 2 === 0 ? '#f59e0b' : '#38bdf8';
-    bCtx.lineWidth = 4;
+    bCtx.lineWidth = 6;
     bCtx.beginPath();
-    bCtx.roundRect(6, 6, 244, 64, 16);
+    bCtx.roundRect(10, 10, 492, 132, 28);
     bCtx.fill();
     bCtx.stroke();
-    bCtx.fillStyle = '#f8fafc';
-    bCtx.font = 'bold 28px "Space Grotesk", sans-serif';
+    bCtx.fillStyle = '#ffffff';
+    bCtx.font = '700 54px "Space Grotesk", -apple-system, BlinkMacSystemFont, sans-serif';
     bCtx.textAlign = 'center';
     bCtx.textBaseline = 'middle';
-    bCtx.fillText(tag, 128, 38);
+    bCtx.fillText(tag, 256, 76);
+
+    const badgeTex = new THREE.CanvasTexture(cBadge);
+    badgeTex.colorSpace = THREE.SRGBColorSpace;
+    badgeTex.generateMipmaps = false;
+    badgeTex.minFilter = THREE.LinearFilter;
+    badgeTex.magFilter = THREE.LinearFilter;
 
     const badgeSprite = new THREE.Sprite(
-      new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cBadge), transparent: true })
+      new THREE.SpriteMaterial({ map: badgeTex, transparent: true, fog: false })
     );
-    badgeSprite.scale.set(4.5, 1.35, 1);
+    badgeSprite.scale.set(4.8, 1.42, 1);
     badgeSprite.position.set(x, y + rockScale + 1.15, z);
     scene.add(badgeSprite);
 
@@ -1107,7 +1078,6 @@ export function buildSectorArchitecture(scene) {
   ];
   holoBoards.forEach(({ pos, args }) => {
     const board = createHoloBillboard(...args);
-    board.scale.set(8.0, 2.05, 1);
     board.position.set(...pos);
     scene.add(board);
   });

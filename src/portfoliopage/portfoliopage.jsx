@@ -226,14 +226,14 @@ export default function PortfolioPage() {
 
           {/* Right: Theme Toggle + Socials + Resume + Mobile Menu */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* 4K Journey Mode Link */}
+            {/* Journey Mode Link */}
             <a
-              href="/4k"
+              href="/journey"
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-400 hover:bg-emerald-500/20 text-xs font-mono font-bold transition-all no-underline"
-              title="Launch 4K Cinematic Journey"
+              title="Launch Interactive Space Journey Mode"
             >
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>4K Mode</span>
+              <span>Journey Mode</span>
             </a>
 
             {/* Theme Toggle */}
@@ -397,7 +397,7 @@ export default function PortfolioPage() {
                         download={data.profile.resumeFilename || 'Mohit_Bellwani_Resume_V13.pdf'}
                         target="_blank"
                         rel="noreferrer"
-                        className={`w-full sm:w-auto justify-center px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl font-semibold text-xs sm:text-sm no-underline inline-flex items-center gap-2 border ${theme.border} ${theme.textSecondary} transition-all duration-300 hover:-translate-y-0.5 ${theme.cardHoverBorder}`}
+                        className={`w-full sm:w-auto justify-center px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl font-semibold text-xs sm:text-sm no-underline inline-flex items-center gap-2 border ${theme.border} ${theme.cardBg} ${theme.textSecondary} shadow-sm transition-all duration-300 hover:-translate-y-0.5 ${theme.cardHoverBorder}`}
                       >
                         <FileDownIcon size={16} /> Resume
                       </a>
@@ -405,7 +405,7 @@ export default function PortfolioPage() {
                         href={data.profile.github}
                         target="_blank"
                         rel="noreferrer"
-                        className={`w-full sm:w-auto justify-center px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl font-semibold text-xs sm:text-sm no-underline inline-flex items-center gap-2 border ${theme.border} ${theme.textSecondary} transition-all duration-300 hover:-translate-y-0.5 ${theme.cardHoverBorder}`}
+                        className={`w-full sm:w-auto justify-center px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl font-semibold text-xs sm:text-sm no-underline inline-flex items-center gap-2 border ${theme.border} ${theme.cardBg} ${theme.textSecondary} shadow-sm transition-all duration-300 hover:-translate-y-0.5 ${theme.cardHoverBorder}`}
                       >
                         <Github size={16} /> GitHub
                       </a>
@@ -415,7 +415,7 @@ export default function PortfolioPage() {
                           e.preventDefault();
                           scrollToSection('contact');
                         }}
-                        className={`w-full sm:w-auto justify-center px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl font-semibold text-xs sm:text-sm no-underline inline-flex items-center gap-2 border ${theme.border} ${theme.textSecondary} transition-all duration-300 hover:-translate-y-0.5 ${theme.cardHoverBorder}`}
+                        className={`w-full sm:w-auto justify-center px-4 sm:px-7 py-3 sm:py-3.5 rounded-xl font-semibold text-xs sm:text-sm no-underline inline-flex items-center gap-2 border ${theme.border} ${theme.cardBg} ${theme.textSecondary} shadow-sm transition-all duration-300 hover:-translate-y-0.5 ${theme.cardHoverBorder}`}
                       >
                         Contact
                       </a>
