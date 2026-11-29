@@ -111,8 +111,8 @@ export default function Portfolio4KJourney() {
         id: 'prologue',
         title: 'Mohit Bellwani',
         subtitle: 'Applied AI Engineer & Application Support Specialist',
-        coord: { x: 0, z: 10, yaw: Math.PI },
-        facilityCoord: { x: 0, z: -22 },
+        coord: { x: 0, z: 22, yaw: Math.PI },
+        facilityCoord: { x: 0, z: -26 },
         color: '#38bdf8',
         icon: Rocket,
         badge: 'PROLOGUE',
@@ -127,8 +127,8 @@ export default function Portfolio4KJourney() {
         id: 'education',
         title: 'SPIT Mumbai Academic Citadel',
         subtitle: 'Bhartiya Vidya Bhavan’s Sardar Patel Institute of Technology',
-        coord: { x: -85, z: -85, yaw: -Math.PI * 0.75 },
-        facilityCoord: { x: -115, z: -115 },
+        coord: { x: -92, z: -92, yaw: -Math.PI * 0.75 },
+        facilityCoord: { x: -138, z: -138 },
         color: '#10b981',
         icon: GraduationCap,
         badge: 'EDUCATION & MERIT',
@@ -143,8 +143,8 @@ export default function Portfolio4KJourney() {
         id: 'arka-fincap',
         title: 'Arka Fincap LOS Telecom Relay',
         subtitle: 'Senior Executive Application Support',
-        coord: { x: 85, z: -85, yaw: Math.PI * 0.75 },
-        facilityCoord: { x: 115, z: -115 },
+        coord: { x: 92, z: -92, yaw: Math.PI * 0.75 },
+        facilityCoord: { x: 138, z: -138 },
         color: '#06b6d4',
         icon: Shield,
         badge: 'PRODUCTION RESILIENCE',
@@ -159,8 +159,8 @@ export default function Portfolio4KJourney() {
         id: 'smb-catalyst',
         title: 'SMB Catalyst Applied AI Core',
         subtitle: 'Applied AI Engineer (Mar 2026 - Present)',
-        coord: { x: -85, z: 85, yaw: -Math.PI * 0.25 },
-        facilityCoord: { x: -115, z: 115 },
+        coord: { x: -92, z: 92, yaw: -Math.PI * 0.25 },
+        facilityCoord: { x: -138, z: 138 },
         color: '#8b5cf6',
         icon: Sparkles,
         badge: 'APPLIED AI & PIPELINES',
@@ -175,9 +175,9 @@ export default function Portfolio4KJourney() {
         id: 'tech-stack',
         title: 'Tech-Stack Asteroid Belt',
         subtitle: 'Battle-Tested Technical Arsenal',
-        // Positioned in expanded North sector at Z=-76 facing inclined Asteroid Belt (-120)
-        coord: { x: 0, z: -76, yaw: Math.PI },
-        facilityCoord: { x: 0, z: -120 },
+        // Positioned in expanded North sector at Z=-84 facing inclined Asteroid Belt (-140)
+        coord: { x: 0, z: -84, yaw: Math.PI },
+        facilityCoord: { x: 0, z: -140 },
         color: '#f59e0b',
         icon: Layers,
         badge: 'SKILLS & INFRASTRUCTURE',
@@ -192,8 +192,8 @@ export default function Portfolio4KJourney() {
         id: 'nexus',
         title: 'The Command Nexus',
         subtitle: 'Direct Action Terminal & Verified Credentials',
-        coord: { x: 85, z: 85, yaw: Math.PI * 0.25 },
-        facilityCoord: { x: 115, z: 115 },
+        coord: { x: 92, z: 92, yaw: Math.PI * 0.25 },
+        facilityCoord: { x: 138, z: 138 },
         color: '#38bdf8',
         icon: Rocket,
         badge: 'DIRECT CONTACT & VAULT',
@@ -385,19 +385,19 @@ export default function Portfolio4KJourney() {
       innerCoreMat,
       engineLight
     } = createProceduralStarfighter();
-    shipGroup.position.set(0, 0.72, 10);
+    shipGroup.position.set(0, 0.72, 22);
     scene.add(shipGroup);
 
     const wingtipTrails = createWingtipTrails(scene);
 
-    // 3. Dedicated Sculpted Landing Platforms (Expanded Deep-Space Grid)
+    // 3. Dedicated Sculpted Landing Platforms (Expanded Deep-Space Runway Grid)
     const landingPads = [
-      createLandingPlatform(0, 10, 0x38bdf8, '01 LAUNCH ALPHA'),
-      createLandingPlatform(-85, -85, 0x10b981, '02 CITADEL PAD'),
-      createLandingPlatform(85, -85, 0x06b6d4, '03 RELAY PAD'),
-      createLandingPlatform(-85, 85, 0x8b5cf6, '04 FOUNDRY PAD'),
-      createLandingPlatform(0, -76, 0xf59e0b, '05 ORBITAL DECK'),
-      createLandingPlatform(85, 85, 0x38bdf8, '06 NEXUS TERMINAL')
+      createLandingPlatform(0, 22, 0x38bdf8, '01 LAUNCH ALPHA'),
+      createLandingPlatform(-92, -92, 0x10b981, '02 CITADEL PAD'),
+      createLandingPlatform(92, -92, 0x06b6d4, '03 RELAY PAD'),
+      createLandingPlatform(-92, 92, 0x8b5cf6, '04 FOUNDRY PAD'),
+      createLandingPlatform(0, -84, 0xf59e0b, '05 ORBITAL DECK'),
+      createLandingPlatform(92, 92, 0x38bdf8, '06 NEXUS TERMINAL')
     ];
     landingPads.forEach((pad) => scene.add(pad.padGroup));
 
@@ -443,19 +443,19 @@ export default function Portfolio4KJourney() {
 
     // Static Obstacles aligned strictly with expanded landmarks
     const staticObstacles = [
-      { x: 0, z: -22, radius: 7.5 },      // Stargate Complex
-      { x: -115, z: -115, radius: 14.0 }, // SPIT Citadel
-      { x: 115, z: -115, radius: 12.5 },  // Arka Telecom Relay
-      { x: -115, z: 115, radius: 13.0 },  // SMB AI Core
-      { x: 0, z: -120, radius: 14.0 },    // Tech Asteroid Belt Singularity Core
-      { x: 115, z: 115, radius: 14.0 }    // Nexus Vault
+      { x: 0, z: -26, radius: 7.5 },      // Stargate Complex
+      { x: -138, z: -138, radius: 14.5 }, // SPIT Citadel
+      { x: 138, z: -138, radius: 13.5 },  // Arka Telecom Relay
+      { x: -138, z: 138, radius: 14.0 },  // SMB AI Core
+      { x: 0, z: -140, radius: 16.0 },    // Tech Asteroid Belt Singularity Core
+      { x: 138, z: 138, radius: 14.5 }    // Nexus Vault
     ];
 
     const SHIP_DOCK_Y = 0.72;
     const flightState = {
       x: 0,
       y: SHIP_DOCK_Y,
-      z: 10.0,
+      z: 22.0,
       vx: 0,
       vz: 0,
       yaw: Math.PI,
@@ -656,9 +656,9 @@ export default function Portfolio4KJourney() {
             flightState.speed = Math.hypot(flightState.vx, flightState.vz);
             setSpeedKnots(Math.round(flightState.speed * 4.2));
 
-            // Smooth nose heading alignment: follows curve tangent during flight, blends seamlessly into pad heading on final flare
+            // Smooth nose heading alignment: follows curve tangent during flight and glides straight down final 38m runway
             const pathYaw = Math.atan2(splineTan.x, splineTan.z);
-            const finalBlend = THREE.MathUtils.smoothstep(rawT, 0.8, 0.99);
+            const finalBlend = THREE.MathUtils.smoothstep(rawT, 0.92, 0.995);
             let yawDelta = activeSpline.targetYaw - pathYaw;
             while (yawDelta > Math.PI) yawDelta -= Math.PI * 2;
             while (yawDelta < -Math.PI) yawDelta += Math.PI * 2;
@@ -667,7 +667,7 @@ export default function Portfolio4KJourney() {
             let diffYaw = desiredYaw - flightState.yaw;
             while (diffYaw > Math.PI) diffYaw -= Math.PI * 2;
             while (diffYaw < -Math.PI) diffYaw += Math.PI * 2;
-            const yawAlpha = 1 - Math.exp(-9.5 * delta);
+            const yawAlpha = 1 - Math.exp(-7.5 * delta);
             flightState.yaw += diffYaw * yawAlpha;
 
             // Curvature-driven aerodynamic banking roll + climb/flare pitch
@@ -741,7 +741,7 @@ export default function Portfolio4KJourney() {
         flightState.x += flightState.vx * delta;
         flightState.z += flightState.vz * delta;
 
-        const WORLD_BOUND = 220;
+        const WORLD_BOUND = 260;
         if (Math.abs(flightState.x) > WORLD_BOUND) {
           flightState.x = Math.sign(flightState.x) * WORLD_BOUND;
           flightState.vx *= -0.5;
@@ -953,17 +953,17 @@ export default function Portfolio4KJourney() {
       camera.position.lerp(desiredCamPos, camFollowAlpha);
 
       // LookAt framing keeps entire octagon pad, ship, monument & holographic label inside safe zone
-      const lookDist = isTechStation ? 22.0 : isLanded ? 20.0 : 6.5 + speedRatio * 2.5;
+      const lookDist = isTechStation ? 28.0 : isLanded ? 26.0 : 6.5 + speedRatio * 2.5;
       const targetLookY = isTechStation
         ? isMob
-          ? 2.2
-          : 4.8
+          ? 2.8
+          : 5.4
         : isMob
         ? isLanded
-          ? flightState.y + 1.4
+          ? flightState.y + 1.8
           : flightState.y + 0.25
         : isLanded
-        ? flightState.y + 3.6
+        ? flightState.y + 4.2
         : flightState.y + 0.9;
 
       desiredLookAt.set(
@@ -1394,41 +1394,25 @@ export default function Portfolio4KJourney() {
       {/* ═════ DOCKED PLATFORM CHAPTER CARD ═════ */}
       {navMode === 'auto' && activeTourChapter && (
         <div
-          className={`absolute z-20 transition-all duration-700 ease-out bottom-3 left-3 right-3 sm:bottom-5 sm:w-[320px] md:w-[350px] lg:w-[390px] ${
+          className={`absolute z-20 transition-all duration-700 ease-out bottom-3 left-3 right-3 sm:bottom-5 sm:w-[350px] md:w-[385px] lg:w-[410px] ${
             dynamicSide === 'left' ? 'sm:left-5 sm:right-auto' : 'sm:right-5 sm:left-auto'
           } ${isDocked ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto' : 'opacity-0 translate-y-8 scale-95 pointer-events-none'}`}
         >
-          <div className="p-3.5 sm:p-5 rounded-2xl border border-cyan-500/25 bg-slate-950/85 sm:bg-slate-950/30 backdrop-blur-xl sm:backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.5)] relative overflow-hidden transition-all duration-500 max-h-[58vh] sm:max-h-none flex flex-col">
+          <div className="p-3.5 sm:p-5 rounded-2xl border border-cyan-500/25 bg-slate-950/85 sm:bg-slate-950/35 backdrop-blur-xl sm:backdrop-blur-md shadow-[0_8px_32px_rgba(0,0,0,0.5)] relative overflow-hidden transition-all duration-500 max-h-[58vh] sm:max-h-none flex flex-col">
             <div
               className="absolute top-0 left-0 right-0 h-1 transition-all duration-500"
               style={{ background: activeTourChapter.color }}
             />
 
-            {/* Header */}
-            <div className="flex items-start justify-between gap-2.5">
-              <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                <div
-                  className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border text-white flex-shrink-0"
-                  style={{
-                    backgroundColor: `${activeTourChapter.color}15`,
-                    borderColor: `${activeTourChapter.color}40`
-                  }}
-                >
-                  <activeTourChapter.icon size={18} style={{ color: activeTourChapter.color }} />
-                </div>
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5 sm:gap-2">
-                    <span className="text-[9px] sm:text-[10px] font-mono tracking-widest uppercase text-cyan-400">
-                      {activeTourChapter.badge}
-                    </span>
-                    <span className="px-1.5 sm:px-2 py-0.5 rounded-full text-[9px] sm:text-[10px] font-semibold border border-slate-700/50 bg-slate-900/40 text-slate-300">
-                      {currentChapter + 1} / {chapters.length}
-                    </span>
-                  </div>
-                  <h2 className="text-xs sm:text-[15px] font-bold text-white mt-0.5 leading-snug line-clamp-1">
-                    {activeTourChapter.title}
-                  </h2>
-                </div>
+            {/* Row 1: Single-line Eyebrow Badge + Counter + Controls (never wraps 3/6 across lines) */}
+            <div className="flex items-center justify-between gap-2 pb-2 mb-2.5 border-b border-slate-800/60">
+              <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
+                <span className="text-[10px] font-mono tracking-wider uppercase text-cyan-400 whitespace-nowrap truncate">
+                  {activeTourChapter.badge}
+                </span>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-semibold border border-slate-700/60 bg-slate-900/60 text-slate-200 whitespace-nowrap flex-shrink-0">
+                  {currentChapter + 1}/{chapters.length}
+                </span>
               </div>
 
               {/* Action Controls */}
@@ -1455,12 +1439,35 @@ export default function Portfolio4KJourney() {
                     setNavMode('free');
                     setIsDocked(false);
                   }}
-                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-amber-400 hover:border-amber-400 text-xs font-medium transition-all"
+                  className="flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-lg border border-slate-700/50 bg-slate-900/40 text-slate-300 hover:text-amber-400 hover:border-amber-400 text-xs font-medium whitespace-nowrap transition-all"
                   title="Take manual flight controls"
                 >
                   <Rocket size={12} />
                   <span className="text-[11px] sm:text-xs">Fly</span>
                 </button>
+              </div>
+            </div>
+
+            {/* Row 2: Station Icon + Full Title & Subtitle (no cramped truncation) */}
+            <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
+              <div
+                className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center border text-white flex-shrink-0"
+                style={{
+                  backgroundColor: `${activeTourChapter.color}15`,
+                  borderColor: `${activeTourChapter.color}40`
+                }}
+              >
+                <activeTourChapter.icon size={18} style={{ color: activeTourChapter.color }} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-xs sm:text-[15px] font-bold text-white leading-tight">
+                  {activeTourChapter.title}
+                </h2>
+                {!isCardMinimized && (
+                  <p className="text-[11px] sm:text-xs font-medium text-cyan-300 mt-0.5 leading-snug">
+                    {activeTourChapter.subtitle}
+                  </p>
+                )}
               </div>
             </div>
 
@@ -1476,7 +1483,7 @@ export default function Portfolio4KJourney() {
                   </button>
                   <button
                     onClick={() => setIsTourPlaying(!isTourPlaying)}
-                    className="flex items-center gap-1 px-2 py-1 rounded-md border border-cyan-500/30 bg-cyan-500/15 text-cyan-300 text-xs font-semibold"
+                    className="flex items-center gap-1 px-2 py-1 rounded-md border border-cyan-500/30 bg-cyan-500/15 text-cyan-300 text-xs font-semibold whitespace-nowrap"
                   >
                     {isTourPlaying ? <Pause size={11} /> : <Play size={11} className="fill-current" />}
                     <span>{isTourPlaying ? `${tourTimeLeft}s` : 'Paused'}</span>
@@ -1495,7 +1502,7 @@ export default function Portfolio4KJourney() {
                   download={profile.resumeFilename || 'Mohit_Bellwani_Resume_V13.pdf'}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold no-underline border border-slate-700/50 bg-slate-800/40 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold no-underline border border-slate-700/50 bg-slate-800/40 text-slate-200 hover:border-cyan-400 hover:text-cyan-300 transition-all whitespace-nowrap"
                 >
                   <Download size={11} />
                   <span>Resume</span>
@@ -1503,8 +1510,7 @@ export default function Portfolio4KJourney() {
               </div>
             ) : (
               <>
-                <p className="text-xs font-semibold text-cyan-300 mt-1 sm:mt-1.5 line-clamp-1">{activeTourChapter.subtitle}</p>
-                <p className={`text-xs text-slate-300 mt-1 leading-relaxed ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
+                <p className={`text-xs text-slate-300 mt-2 leading-relaxed ${mobileExpanded ? 'block' : 'hidden sm:block'}`}>
                   {activeTourChapter.desc}
                 </p>
 

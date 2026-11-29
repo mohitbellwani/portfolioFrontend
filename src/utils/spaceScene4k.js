@@ -585,10 +585,10 @@ export function buildSectorArchitecture(scene) {
   const mat = createMaterialPalette();
   const animators = [];
 
-  // ── 01. STARGATE WARP ARCHWAY (0, 0, -22) behind Launch Alpha ──
+  // ── 01. STARGATE WARP ARCHWAY (0, 0, -26) behind Launch Alpha ──
   const gateGroup = new THREE.Group();
-  gateGroup.position.set(0, 0, -22);
-  gateGroup.scale.setScalar(1.22);
+  gateGroup.position.set(0, 0, -26);
+  gateGroup.scale.setScalar(1.38);
 
   const gateBase = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.2, 0.9, 8), mat.hullDark);
   gateBase.position.y = 0.45;
@@ -663,10 +663,10 @@ export function buildSectorArchitecture(scene) {
     innerGyro.rotation.z = t * 0.25;
   });
 
-  // ── 02. SPIT MUMBAI ACADEMIC CITADEL (-115, 0, -115) ──
+  // ── 02. SPIT MUMBAI ACADEMIC CITADEL (-138, 0, -138) ──
   const spitGroup = new THREE.Group();
-  spitGroup.position.set(-115, 0, -115);
-  spitGroup.scale.setScalar(1.25);
+  spitGroup.position.set(-138, 0, -138);
+  spitGroup.scale.setScalar(1.42);
   const emeraldGlow = mat.makeEmissive(0x10b981, 1.05);
 
   const spitBase = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 9.6, 1.2, 8), mat.hullDark);
@@ -732,10 +732,10 @@ export function buildSectorArchitecture(scene) {
     spitOrbitRing.rotation.z = t * 0.5;
   });
 
-  // ── 03. ARKA FINCAP LOS TELECOM RELAY (115, 0, -115) ──
+  // ── 03. ARKA FINCAP LOS TELECOM RELAY (138, 0, -138) ──
   const arkaGroup = new THREE.Group();
-  arkaGroup.position.set(115, 0, -115);
-  arkaGroup.scale.setScalar(1.25);
+  arkaGroup.position.set(138, 0, -138);
+  arkaGroup.scale.setScalar(1.42);
   const cyanGlow = mat.makeEmissive(0x06b6d4, 1.15);
 
   const relayBase = new THREE.Mesh(new THREE.CylinderGeometry(7.2, 8.4, 1.4, 8), mat.hullDark);
@@ -815,10 +815,10 @@ export function buildSectorArchitecture(scene) {
     });
   });
 
-  // ── 04. SMB CATALYST APPLIED AI CORE (-115, 0, 115) ──
+  // ── 04. SMB CATALYST APPLIED AI CORE (-138, 0, 138) ──
   const smbGroup = new THREE.Group();
-  smbGroup.position.set(-115, 0, 115);
-  smbGroup.scale.setScalar(1.25);
+  smbGroup.position.set(-138, 0, 138);
+  smbGroup.scale.setScalar(1.42);
   const violetGlow = mat.makeEmissive(0x8b5cf6, 1.15);
 
   const foundryBase = new THREE.Mesh(new THREE.CylinderGeometry(7.6, 8.6, 1.3, 6), mat.hullDark);
@@ -873,10 +873,10 @@ export function buildSectorArchitecture(scene) {
     plasmaAura.scale.setScalar(1.0 + Math.sin(t * 4.2) * 0.16);
   });
 
-  // ── 06. THE COMMAND NEXUS VAULT (115, 0, 115) ──
+  // ── 06. THE COMMAND NEXUS VAULT (138, 0, 138) ──
   const nexusGroup = new THREE.Group();
-  nexusGroup.position.set(115, 0, 115);
-  nexusGroup.scale.setScalar(1.25);
+  nexusGroup.position.set(138, 0, 138);
+  nexusGroup.scale.setScalar(1.42);
   const nexusGlow = mat.makeEmissive(0x38bdf8, 1.1);
   const goldGlow = mat.makeEmissive(0xf59e0b, 1.05);
 
@@ -914,9 +914,9 @@ export function buildSectorArchitecture(scene) {
     crownRing.rotation.z = -t * 0.4;
   });
 
-  // ── 05. TECH-STACK ASTEROID BELT (Centered at (0, 8.8, -120), inclined 22 deg toward Orbital Deck!) ──
-  const beltCenter = new THREE.Vector3(0, 8.8, -120);
-  const beltTiltX = 0.38; // ~22 degrees inclined orbital plane facing Tech Deck (0, -76)
+  // ── 05. TECH-STACK ASTEROID BELT (Centered at (0, 9.5, -140), inclined 22 deg toward Orbital Deck!) ──
+  const beltCenter = new THREE.Vector3(0, 9.5, -140);
+  const beltTiltX = 0.38; // ~22 degrees inclined orbital plane facing Tech Deck (0, -84)
 
   // Refined Amber Singularity Anchor inside Asteroid Belt (toned emissive to prevent center glare)
   const amberGlow = mat.makeEmissive(0xf59e0b, 0.95);
@@ -1068,13 +1068,13 @@ export function buildSectorArchitecture(scene) {
     accretionRingB.rotation.z = -t * 0.25;
   });
 
-  // Holographic Facility Labels positioned cleanly above scaled monuments (1.25x scale)
+  // Holographic Facility Labels positioned cleanly above scaled monuments (1.42x scale)
   const holoBoards = [
-    { pos: [-115, 22.6, -115], args: ['SPIT MUMBAI CITADEL', '9.53 CGPA • 3rd Rank in University', '#10b981'] },
-    { pos: [115, 19.6, -115], args: ['ARKA FINCAP LOS RELAY', '20% MTTR Reduction • Pod Analysis', '#06b6d4'] },
-    { pos: [-115, 19.8, 115], args: ['SMB CATALYST AI CORE', 'Smart Cataloging • Vikram Tea', '#8b5cf6'] },
-    { pos: [0, 20.4, -120], args: ['TECH ARSENAL BELT', 'Production Microservices & AI Pipelines', '#f59e0b'] },
-    { pos: [115, 19.4, 115], args: ['THE COMMAND NEXUS', 'Verified Resume (V13) Vault • Contact', '#38bdf8'] }
+    { pos: [-138, 25.5, -138], args: ['SPIT MUMBAI CITADEL', '9.53 CGPA • 3rd Rank in University', '#10b981'] },
+    { pos: [138, 22.2, -138], args: ['ARKA FINCAP LOS RELAY', '20% MTTR Reduction • Pod Analysis', '#06b6d4'] },
+    { pos: [-138, 22.5, 138], args: ['SMB CATALYST AI CORE', 'Smart Cataloging • Vikram Tea', '#8b5cf6'] },
+    { pos: [0, 21.6, -140], args: ['TECH ARSENAL BELT', 'Production Microservices & AI Pipelines', '#f59e0b'] },
+    { pos: [138, 22.0, 138], args: ['THE COMMAND NEXUS', 'Verified Resume (V13) Vault • Contact', '#38bdf8'] }
   ];
   holoBoards.forEach(({ pos, args }) => {
     const board = createHoloBillboard(...args);
