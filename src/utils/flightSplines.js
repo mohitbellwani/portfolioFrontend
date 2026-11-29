@@ -227,8 +227,8 @@ export function buildSmoothFlightSpline({
   const curve = new THREE.CatmullRomCurve3(cleanPts, false, 'centripetal', 0.45);
   const totalLength = Math.max(1.0, curve.getLength());
 
-  // Balanced hyper-cruise duration across enlarged map (~2.4s short hops, ~5.4s long arcs)
-  const duration = THREE.MathUtils.clamp(totalLength / 42.0, 2.4, 5.4);
+  // Relaxed, majestic space cruising duration (~4.2s short hops, ~8.2s long interstellar arcs)
+  const duration = THREE.MathUtils.clamp(totalLength / 26.0, 4.2, 8.2);
 
   return {
     curve,
