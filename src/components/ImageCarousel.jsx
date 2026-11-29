@@ -30,7 +30,7 @@ const ImageCarousel = ({ images, isDark }) => {
 
   return (
     <div 
-      className={`relative group w-full h-[300px] md:h-[400px] mb-8 rounded-xl overflow-hidden border ${theme.cardBorder}`}
+      className={`relative group w-full h-[220px] sm:h-[300px] md:h-[400px] mb-8 rounded-xl overflow-hidden border ${theme.cardBorder}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
@@ -55,25 +55,28 @@ const ImageCarousel = ({ images, isDark }) => {
       {/* Left Arrow */}
       <button 
         onClick={prevSlide}
-        className={`absolute top-1/2 -translate-y-1/2 left-4 p-2 rounded-full bg-black/30 text-white hover:bg-black/50 backdrop-blur-sm transition-all duration-300 cursor-pointer z-10 opacity-0 group-hover:opacity-100`}
+        aria-label="Previous slide"
+        className={`absolute top-1/2 -translate-y-1/2 left-2 sm:left-4 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 backdrop-blur-sm transition-all duration-300 cursor-pointer z-10 opacity-80 sm:opacity-0 sm:group-hover:opacity-100`}
       >
-        <ChevronLeft size={24} />
+        <ChevronLeft size={20} className="sm:w-6 sm:h-6" />
       </button>
 
       {/* Right Arrow */}
       <button 
         onClick={nextSlide}
-        className={`absolute top-1/2 -translate-y-1/2 right-4 p-2 rounded-full bg-black/30 text-white hover:bg-black/50 backdrop-blur-sm transition-all duration-300 cursor-pointer z-10 opacity-0 group-hover:opacity-100`}
+        aria-label="Next slide"
+        className={`absolute top-1/2 -translate-y-1/2 right-2 sm:right-4 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 backdrop-blur-sm transition-all duration-300 cursor-pointer z-10 opacity-80 sm:opacity-0 sm:group-hover:opacity-100`}
       >
-        <ChevronRight size={24} />
+        <ChevronRight size={20} className="sm:w-6 sm:h-6" />
       </button>
 
       {/* Dots */}
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2">
+      <div className="absolute bottom-3 sm:bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2">
         {images.map((_, slideIndex) => (
           <button
             key={slideIndex}
             onClick={() => goToSlide(slideIndex)}
+            aria-label={`Go to slide ${slideIndex + 1}`}
             className={`h-2 rounded-full transition-all duration-300 ${
               currentIndex === slideIndex ? 'w-6 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
             }`}

@@ -1,7 +1,13 @@
 import React, { useState, useEffect } from 'react';
 
 export default function GhostProtocol() {
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    try {
+      return sessionStorage.getItem('ghost_auth') === '1234' || localStorage.getItem('ghost_auth') === '1234';
+    } catch {
+      return false;
+    }
+  });
   const [pin, setPin] = useState('');
   
   const [skipToday, setSkipToday] = useState(false);
@@ -15,14 +21,36 @@ export default function GhostProtocol() {
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ text: '', type: '' });
 
+  useEffect(() => {
+    document.title = 'Ghost Protocol | Attendance Control';
+    if (isAuthenticated) {
+      fetchSettings();
+    }
+  }, [isAuthenticated]);
+
   const handleLogin = (e) => {
     e.preventDefault();
     if (pin === '1234') {
+      try {
+        sessionStorage.setItem('ghost_auth', '1234');
+        localStorage.setItem('ghost_auth', '1234');
+      } catch {}
+      setMessage({ text: '', type: '' });
       setIsAuthenticated(true);
       fetchSettings();
     } else {
-      alert('Access Denied');
+      setMessage({ text: 'Access Denied: Invalid PIN', type: 'error' });
     }
+  };
+
+  const handleLogout = () => {
+    try {
+      sessionStorage.removeItem('ghost_auth');
+      localStorage.removeItem('ghost_auth');
+    } catch {}
+    setIsAuthenticated(false);
+    setPin('');
+    setMessage({ text: '', type: '' });
   };
 
   const fetchSettings = async () => {
@@ -230,22 +258,34 @@ export default function GhostProtocol() {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center p-4">
         <div className="bg-gray-800 p-8 rounded-xl shadow-2xl max-w-sm w-full border border-gray-700">
-          <h1 className="text-2xl font-bold text-white mb-6 text-center">GHOST PROTOCOL</h1>
+          <h1 className="text-2xl font-bold text-white mb-2 text-center tracking-wider">GHOST PROTOCOL</h1>
+          <p className="text-xs text-gray-400 text-center mb-6">Attendance Automation Engine</p>
+          {message.text && (
+            <div className="mb-4 p-3 bg-red-900/50 text-red-300 border border-red-700 rounded-lg text-sm text-center">
+              {message.text}
+            </div>
+          )}
           <form onSubmit={handleLogin}>
             <input
               type="password"
               placeholder="Enter PIN"
               value={pin}
               onChange={(e) => setPin(e.target.value)}
-              className="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 mb-4"
+              className="w-full bg-gray-900 border border-gray-600 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 mb-4 tracking-widest text-center text-lg"
+              autoFocus
             />
             <button 
               type="submit"
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-colors"
+              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition-colors cursor-pointer"
             >
               Enter
             </button>
           </form>
+          <div className="mt-6 text-center">
+            <a href="/" className="text-xs text-gray-400 hover:text-white no-underline transition-colors inline-block py-1">
+              ← Return to Portfolio
+            </a>
+          </div>
         </div>
       </div>
     );
@@ -255,8 +295,21 @@ export default function GhostProtocol() {
     <div className="min-h-screen bg-gray-900 text-gray-200 p-6 font-sans">
       <div className="max-w-2xl mx-auto bg-gray-800 rounded-2xl shadow-xl overflow-hidden border border-gray-700">
         <div className="bg-gray-900 p-6 border-b border-gray-700 flex justify-between items-center">
-          <h1 className="text-xl font-bold tracking-wider text-blue-400">ATTENDANCE SETTINGS</h1>
-          {loading && <span className="text-sm text-gray-400 animate-pulse">Syncing...</span>}
+          <div className="flex items-center gap-3">
+            <a href="/" className="text-xs text-gray-400 hover:text-white px-2.5 py-1.5 rounded-lg bg-gray-800 border border-gray-700 no-underline transition-colors">
+              ← Portfolio
+            </a>
+            <h1 className="text-xl font-bold tracking-wider text-blue-400">ATTENDANCE SETTINGS</h1>
+          </div>
+          <div className="flex items-center gap-3">
+            {loading && <span className="text-sm text-gray-400 animate-pulse">Syncing...</span>}
+            <button
+              onClick={handleLogout}
+              className="text-xs text-red-400 hover:text-red-300 px-3 py-1.5 rounded-lg bg-red-900/20 border border-red-800 transition-colors cursor-pointer"
+            >
+              Logout
+            </button>
+          </div>
         </div>
         
         <div className="p-6 space-y-8">

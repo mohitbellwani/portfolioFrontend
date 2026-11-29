@@ -18,8 +18,54 @@ import {
   ProjectCard, NavLink, MobileNavItem, Footer
 } from '../components/UIComponents';
 
+const TYPEWRITER_TITLES = [
+  "Applied AI Engineer",
+  "Application Support Specialist",
+  "Full Stack Developer",
+  "Python Automation Expert"
+];
+
+function TypewriterTitle({ className }) {
+  const [typeText, setTypeText] = useState('');
+  const typeRef = useRef({ idx: 0, charIdx: 0, deleting: false });
+
+  useEffect(() => {
+    let timer;
+    const typeLoop = () => {
+      const { idx, charIdx, deleting } = typeRef.current;
+      const cur = TYPEWRITER_TITLES[idx];
+
+      if (!deleting) {
+        setTypeText(cur.substring(0, charIdx + 1));
+        typeRef.current.charIdx++;
+        if (typeRef.current.charIdx === cur.length) {
+          typeRef.current.deleting = true;
+          timer = setTimeout(typeLoop, 2200);
+          return;
+        }
+        timer = setTimeout(typeLoop, 70);
+      } else {
+        setTypeText(cur.substring(0, charIdx - 1));
+        typeRef.current.charIdx--;
+        if (typeRef.current.charIdx === 0) {
+          typeRef.current.deleting = false;
+          typeRef.current.idx = (idx + 1) % TYPEWRITER_TITLES.length;
+          timer = setTimeout(typeLoop, 400);
+          return;
+        }
+        timer = setTimeout(typeLoop, 35);
+      }
+    };
+
+    timer = setTimeout(typeLoop, 500);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return <span className={className}>{typeText}</span>;
+}
+
 export default function PortfolioPage() {
-  const [data, setData] = useState(INITIAL_RESUME_DATA);
+  const [data] = useState(INITIAL_RESUME_DATA);
   const [activeSection, setActiveSection] = useState('about');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [selectedProject, setSelectedProject] = useState(null);
@@ -107,45 +153,6 @@ export default function PortfolioPage() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, [activeSection, selectedProject]);
 
-  // Typewriter effect
-  const [typeText, setTypeText] = useState('');
-  const typeRef = useRef({ idx: 0, charIdx: 0, deleting: false });
-  const titles = [
-    "Applied AI Engineer",
-    "Application Support Specialist",
-    "Full Stack Developer",
-    "Python Automation Expert"
-  ];
-
-  useEffect(() => {
-    const typeLoop = () => {
-      const { idx, charIdx, deleting } = typeRef.current;
-      const cur = titles[idx];
-
-      if (!deleting) {
-        setTypeText(cur.substring(0, charIdx + 1));
-        typeRef.current.charIdx++;
-        if (typeRef.current.charIdx === cur.length) {
-          typeRef.current.deleting = true;
-          return setTimeout(typeLoop, 2200);
-        }
-        return setTimeout(typeLoop, 70);
-      } else {
-        setTypeText(cur.substring(0, charIdx - 1));
-        typeRef.current.charIdx--;
-        if (typeRef.current.charIdx === 0) {
-          typeRef.current.deleting = false;
-          typeRef.current.idx = (idx + 1) % titles.length;
-          return setTimeout(typeLoop, 400);
-        }
-        return setTimeout(typeLoop, 35);
-      }
-    };
-
-    const timer = setTimeout(typeLoop, 500);
-    return () => clearTimeout(timer);
-  }, []);
-
   const theme = getThemeClasses(isDark);
 
   const scrollToSection = (id) => {
@@ -192,7 +199,7 @@ export default function PortfolioPage() {
 
       {/* ═════ Fixed Top Nav ═════ */}
       <nav
-        className={`fixed top-0 left-0 right-0 z-40 ${theme.navBg} backdrop-blur-xl border-b ${theme.border} transition-all duration-300`}
+        className={`fixed top-0 left-0 right-0 z-40 ${theme.navBg} backdrop-blur-md border-b ${theme.border} transition-all duration-300`}
       >
         <div className="max-w-[1100px] 2xl:max-w-[1360px] mx-auto px-3 sm:px-6 py-2.5 sm:py-4 flex items-center justify-between gap-2">
           {/* Logo */}
@@ -380,7 +387,7 @@ export default function PortfolioPage() {
                       </span>
                     </h1>
                     <p className={`text-lg sm:text-xl ${theme.textSecondary} mb-3`}>
-                      <span className={theme.accentLight}>{typeText}</span>
+                      <TypewriterTitle className={theme.accentLight} />
                       <span className={`${theme.accentNeon} animate-pulse`}>|</span>
                     </p>
                     <p className={`text-sm sm:text-base ${theme.textMuted} max-w-[500px] mb-8 sm:mb-9 leading-relaxed`}>

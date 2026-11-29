@@ -76,7 +76,6 @@ export default function Portfolio4KJourney() {
   const { profile } = INITIAL_RESUME_DATA;
 
   // Refs synced without restarting the WebGL scene
-  const hasAttemptedAutoFsRef = useRef(false);
   const fsTimerRef = useRef(null);
   const carouselSwipeStartXRef = useRef(null);
   const warpToSectorRef = useRef(null);
@@ -1107,32 +1106,14 @@ export default function Portfolio4KJourney() {
     };
     document.addEventListener('fullscreenchange', onFsChange);
 
-    // Best-effort fullscreen on initial load + automatic engage on first real user gesture (browsers require gesture)
-    if (!hasAttemptedAutoFsRef.current) {
-      requestFullscreenSafe();
-    }
-    const engageOnFirstGesture = () => {
-      if (!hasAttemptedAutoFsRef.current) {
-        hasAttemptedAutoFsRef.current = true;
-        requestFullscreenSafe();
-      }
-      window.removeEventListener('pointerdown', engageOnFirstGesture);
-      window.removeEventListener('keydown', engageOnFirstGesture);
-    };
-    window.addEventListener('pointerdown', engageOnFirstGesture, { passive: true });
-    window.addEventListener('keydown', engageOnFirstGesture, { passive: true });
-
     return () => {
       document.removeEventListener('fullscreenchange', onFsChange);
-      window.removeEventListener('pointerdown', engageOnFirstGesture);
-      window.removeEventListener('keydown', engageOnFirstGesture);
       if (fsTimerRef.current) clearTimeout(fsTimerRef.current);
     };
   }, []);
 
   const toggleFullscreen = () => {
     if (!document.fullscreenElement) {
-      hasAttemptedAutoFsRef.current = true;
       requestFullscreenSafe();
     } else {
       document.exitFullscreen().catch(() => {});
@@ -1232,6 +1213,7 @@ export default function Portfolio4KJourney() {
         {/* Right: Audio FX & Fullscreen */}
         <div className="flex items-center gap-1.5 sm:gap-2">
           <button
+            type="button"
             onClick={toggleSound}
             className={`flex items-center gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all ${
               !isMuted
@@ -1245,6 +1227,7 @@ export default function Portfolio4KJourney() {
           </button>
 
           <button
+            type="button"
             onClick={toggleFullscreen}
             className={`p-1.5 sm:p-2 rounded-xl border transition-all flex items-center gap-1 ${
               isFullscreen

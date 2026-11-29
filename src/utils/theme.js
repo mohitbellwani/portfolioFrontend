@@ -2,7 +2,7 @@ export const getThemeClasses = (isDark) => ({
   // Backgrounds: Deep Obsidian in Dark, Warm Amber-White Alabaster in Light
   bg: isDark ? 'bg-[#08090e]' : 'bg-[#f5f0e8]',
   bgSurface: isDark ? 'bg-[#0d0f17]' : 'bg-[#ede7db]',
-  cardBg: isDark ? 'bg-[#0f121d]/85 backdrop-blur-md' : 'bg-white/85 backdrop-blur-md',
+  cardBg: isDark ? 'bg-[#0f121d]/90' : 'bg-white/92',
   cardBgHover: isDark ? 'bg-[#151928]/92' : 'bg-[#fffbf2]/95',
   cardBgMuted: isDark ? 'bg-[#0b0e17]/65' : 'bg-[#ede7db]/70',
 

@@ -1,17 +1,17 @@
-import React, { useRef, useEffect, useCallback } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { getParticleColors } from '../utils/theme';
 
 const PARTICLE_COUNT = 90;
-const CONNECT_DIST = 150;
-const MOUSE_RADIUS = 200;
+const CONNECT_DIST = 140;
+const MOUSE_RADIUS = 180;
 const MOUSE_PUSH = 0.8;
 
 class Particle {
     constructor(w, h) {
         this.x = Math.random() * w;
         this.y = Math.random() * h;
-        this.bvx = (Math.random() - 0.5) * 0.5;
-        this.bvy = (Math.random() - 0.5) * 0.5;
+        this.bvx = (Math.random() - 0.5) * 0.45;
+        this.bvy = (Math.random() - 0.5) * 0.45;
         this.vx = this.bvx;
         this.vy = this.bvy;
         this.r = Math.random() * 2 + 0.5;
@@ -53,8 +53,8 @@ class Particle {
     draw(ctx, color) {
         // Glow
         ctx.beginPath();
-        ctx.arc(this.x, this.y, this.r * 3, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(${color.r},${color.g},${color.b},${this.bright * 0.1})`;
+        ctx.arc(this.x, this.y, this.r * 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${color.r},${color.g},${color.b},${this.bright * 0.12})`;
         ctx.fill();
         // Core
         ctx.beginPath();
@@ -72,34 +72,41 @@ const ConstellationCanvas = ({ isDark }) => {
     const animRef = useRef(null);
     const sizeRef = useRef({ w: 0, h: 0 });
 
-    // Initialize particles
+    // Initialize particles with mobile-aware density
     useEffect(() => {
         const w = window.innerWidth;
         const h = window.innerHeight;
         sizeRef.current = { w, h };
         particlesRef.current = [];
-        for (let i = 0; i < PARTICLE_COUNT; i++) {
+        // Scale particle count on mobile for smooth 60fps & battery savings
+        const count = w < 768 ? Math.min(45, Math.max(30, Math.floor(w / 11))) : PARTICLE_COUNT;
+        for (let i = 0; i < count; i++) {
             particlesRef.current.push(new Particle(w, h));
         }
     }, []);
 
-    // Resize handler
+    // Resize handler with Device Pixel Ratio (Retina/High-DPI display crispness)
     useEffect(() => {
         const handleResize = () => {
             const canvas = canvasRef.current;
             if (!canvas) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
             const w = window.innerWidth;
             const h = window.innerHeight;
-            canvas.width = w;
-            canvas.height = h;
-            sizeRef.current = { w, h };
+            canvas.width = Math.floor(w * dpr);
+            canvas.height = Math.floor(h * dpr);
+            canvas.style.width = `${w}px`;
+            canvas.style.height = `${h}px`;
+            const ctx = canvas.getContext('2d');
+            if (ctx) ctx.scale(dpr, dpr);
+            sizeRef.current = { w, h, dpr };
         };
         handleResize();
         window.addEventListener('resize', handleResize);
         return () => window.removeEventListener('resize', handleResize);
     }, []);
 
-    // Mouse tracking
+    // Mouse & Touch tracking (Optimized for Mobile)
     useEffect(() => {
         const handleMouseMove = (e) => {
             mouseRef.current = { x: e.clientX, y: e.clientY, active: true };
@@ -110,15 +117,37 @@ const ConstellationCanvas = ({ isDark }) => {
         };
         const handleMouseLeave = () => {
             mouseRef.current.active = false;
-            if (glowRef.current) {
-                glowRef.current.style.opacity = '0';
+            if (glowRef.current) glowRef.current.style.opacity = '0';
+        };
+
+        const handleTouchMove = (e) => {
+            if (e.touches && e.touches[0]) {
+                const touch = e.touches[0];
+                mouseRef.current = { x: touch.clientX, y: touch.clientY, active: true };
+                if (glowRef.current) {
+                    glowRef.current.style.transform = `translate(${touch.clientX}px, ${touch.clientY}px) translate(-50%, -50%)`;
+                    glowRef.current.style.opacity = '1';
+                }
             }
         };
-        document.addEventListener('mousemove', handleMouseMove);
-        document.addEventListener('mouseleave', handleMouseLeave);
+
+        const handleTouchEnd = () => {
+            mouseRef.current.active = false;
+            if (glowRef.current) glowRef.current.style.opacity = '0';
+        };
+
+        window.addEventListener('mousemove', handleMouseMove, { passive: true });
+        window.addEventListener('mouseleave', handleMouseLeave, { passive: true });
+        window.addEventListener('touchmove', handleTouchMove, { passive: true });
+        window.addEventListener('touchstart', handleTouchMove, { passive: true });
+        window.addEventListener('touchend', handleTouchEnd, { passive: true });
+
         return () => {
-            document.removeEventListener('mousemove', handleMouseMove);
-            document.removeEventListener('mouseleave', handleMouseLeave);
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseleave', handleMouseLeave);
+            window.removeEventListener('touchmove', handleTouchMove);
+            window.removeEventListener('touchstart', handleTouchMove);
+            window.removeEventListener('touchend', handleTouchEnd);
         };
     }, []);
 
@@ -148,24 +177,24 @@ const ConstellationCanvas = ({ isDark }) => {
                         ctx.beginPath();
                         ctx.moveTo(particles[i].x, particles[i].y);
                         ctx.lineTo(particles[j].x, particles[j].y);
-                        ctx.strokeStyle = `rgba(${colors.r},${colors.g},${colors.b},${0.12 * (1 - dist / CONNECT_DIST)})`;
+                        ctx.strokeStyle = `rgba(${colors.r},${colors.g},${colors.b},${0.14 * (1 - dist / CONNECT_DIST)})`;
                         ctx.lineWidth = 0.6;
                         ctx.stroke();
                     }
                 }
             }
 
-            // Mouse-to-particle lines
+            // Mouse / Touch to particle lines
             if (mouse.active) {
                 for (let i = 0; i < particles.length; i++) {
                     const dx = particles[i].x - mouse.x;
                     const dy = particles[i].y - mouse.y;
                     const dist = Math.sqrt(dx * dx + dy * dy);
-                    if (dist < MOUSE_RADIUS * 1.2) {
+                    if (dist < MOUSE_RADIUS * 1.1) {
                         ctx.beginPath();
                         ctx.moveTo(mouse.x, mouse.y);
                         ctx.lineTo(particles[i].x, particles[i].y);
-                        ctx.strokeStyle = `rgba(${colors.nr},${colors.ng},${colors.nb},${0.2 * (1 - dist / (MOUSE_RADIUS * 1.2))})`;
+                        ctx.strokeStyle = `rgba(${colors.nr},${colors.ng},${colors.nb},${0.25 * (1 - dist / (MOUSE_RADIUS * 1.1))})`;
                         ctx.lineWidth = 0.8;
                         ctx.stroke();
                     }
@@ -175,15 +204,26 @@ const ConstellationCanvas = ({ isDark }) => {
             animRef.current = requestAnimationFrame(animate);
         };
 
+        const handleVisibilityChange = () => {
+            if (document.hidden) {
+                if (animRef.current) cancelAnimationFrame(animRef.current);
+            } else {
+                animRef.current = requestAnimationFrame(animate);
+            }
+        };
+
+        document.addEventListener('visibilitychange', handleVisibilityChange);
         animRef.current = requestAnimationFrame(animate);
+
         return () => {
+            document.removeEventListener('visibilitychange', handleVisibilityChange);
             if (animRef.current) cancelAnimationFrame(animRef.current);
         };
     }, [isDark]);
 
     const glowBg = isDark
-        ? 'radial-gradient(circle, rgba(59,130,246,0.06) 0%, transparent 70%)'
-        : 'radial-gradient(circle, rgba(245,158,11,0.08) 0%, transparent 70%)';
+        ? 'radial-gradient(circle, rgba(0,229,255,0.08) 0%, transparent 70%)'
+        : 'radial-gradient(circle, rgba(245,158,11,0.12) 0%, transparent 70%)';
 
     return (
         <>
@@ -207,18 +247,18 @@ const ConstellationCanvas = ({ isDark }) => {
                     width: '100%', height: '100%',
                     zIndex: 0,
                     pointerEvents: 'none',
-                    backgroundImage: `linear-gradient(${isDark ? 'rgba(59,130,246,0.02)' : 'rgba(217,119,6,0.03)'} 1px, transparent 1px), linear-gradient(90deg, ${isDark ? 'rgba(59,130,246,0.02)' : 'rgba(217,119,6,0.03)'} 1px, transparent 1px)`,
+                    backgroundImage: `linear-gradient(${isDark ? 'rgba(0,229,255,0.025)' : 'rgba(217,119,6,0.04)'} 1px, transparent 1px), linear-gradient(90deg, ${isDark ? 'rgba(0,229,255,0.025)' : 'rgba(217,119,6,0.04)'} 1px, transparent 1px)`,
                     backgroundSize: '80px 80px',
                     transition: 'background-image 0.5s',
                 }}
             />
-            {/* Mouse glow follower */}
+            {/* Mouse / Touch glow follower */}
             <div
                 ref={glowRef}
                 style={{
                     position: 'fixed',
-                    width: '400px',
-                    height: '400px',
+                    width: '360px',
+                    height: '360px',
                     borderRadius: '50%',
                     background: glowBg,
                     pointerEvents: 'none',
