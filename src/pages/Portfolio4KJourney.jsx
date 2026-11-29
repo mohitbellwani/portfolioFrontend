@@ -828,9 +828,14 @@ export default function Portfolio4KJourney() {
 
       wingtipTrails.update(shipGroup, speedRatio, activeBoost, isLanded);
 
-      // Live procedural sound modulation
+      // Live procedural sound modulation (passes both speed and active acceleration throttle)
       if (audioEngineRef.current && !isMutedRef.current) {
-        audioEngineRef.current.updateFlightTelemetry({ speedRatio, activeBoost, isLanded });
+        audioEngineRef.current.updateFlightTelemetry({
+          speedRatio,
+          throttle: Math.max(0, throttle),
+          activeBoost,
+          isLanded
+        });
       }
 
       // Inclined Orbital Asteroid Revolution & Free-Roam Collision
