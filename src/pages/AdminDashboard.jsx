@@ -290,6 +290,9 @@ export default function AdminDashboard() {
   const isSafe = metrics?.oracle?.isSafe ?? true;
   const uptimeHours = metrics?.host?.uptimeSeconds ? Math.floor(metrics.host.uptimeSeconds / 3600) : 0;
   const uptimeMins = metrics?.host?.uptimeSeconds ? Math.floor((metrics.host.uptimeSeconds % 3600) / 60) : 0;
+  const aj = metrics?.services?.ajServer;
+  const ajUpSec = aj?.uptimeSeconds || 0;
+  const ajUptimeLabel = ajUpSec >= 3600 ? `${Math.floor(ajUpSec / 3600)}h ${Math.floor((ajUpSec % 3600) / 60)}m` : ajUpSec >= 60 ? `${Math.floor(ajUpSec / 60)}m ${ajUpSec % 60}s` : `${ajUpSec}s`;
 
   return (
     <div className="min-h-screen bg-[#07090e] text-slate-100 font-sans selection:bg-emerald-500/30 selection:text-emerald-200 pb-16">
@@ -747,112 +750,201 @@ export default function AdminDashboard() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Measure 1 */}
-            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
+            {/* Measure 1 — OCI Keepalive Daemon */}
+            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
+                  <div className={`w-2.5 h-2.5 rounded-full ${metrics?.services?.keepalive?.active ? 'bg-emerald-400 animate-pulse' : 'bg-red-500'}`} />
                   <span className="font-semibold text-white text-sm">OCI Keepalive Daemon</span>
                 </div>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
+                <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${metrics?.services?.keepalive?.active ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-red-500/10 text-red-400 border-red-500/30'}`}>
                   {metrics?.services?.keepalive?.active ? 'ACTIVE (nice 19)' : 'STOPPED'}
                 </span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                A custom Python service running at <code className="text-emerald-300 font-mono">nice 19</code> (lowest priority) that pins <strong>2.7 GB</strong> of committed RAM pages and cycles <strong>~23% CPU load</strong> smoothly. Because it operates at lowest priority, all web requests and attendance jobs take instant precedence.
+                Custom Python daemon at <code className="text-emerald-300 font-mono">nice 19</code> (lowest OS priority) pinning ~2.7 GB RAM and cycling ~23% CPU. Keeps OCI from reclaiming the Always-Free instance while having zero impact on web and game traffic.
               </p>
-              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                <span>PID: {metrics?.services?.keepalive?.pid || '4720'}</span>
-                <span>Buffer: {metrics?.services?.keepalive?.memory || '2.70 GB'}</span>
-                <span>Impact on Web: 0%</span>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">RAM Pinned</div>
+                  <div className="text-sm font-mono font-bold text-emerald-400 mt-0.5">{metrics?.services?.keepalive?.memory || '~2.70 GB'}</div>
+                  <div className="text-[11px] font-mono text-slate-400">PID: {metrics?.services?.keepalive?.pid || '—'}</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Priority</div>
+                  <div className="text-sm font-mono font-bold text-cyan-400 mt-0.5">nice 19</div>
+                  <div className="text-[11px] font-mono text-slate-400">Impact on Web: 0%</div>
+                </div>
+              </div>
+              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                <span>Target CPU: ~23% · Target RAM: ~2.8 GB</span>
+                <span className="text-emerald-400">Oracle-Safe ✓</span>
               </div>
             </div>
 
-            {/* Measure 2 */}
-            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
+            {/* Measure 2 — Ghost Protocol */}
+            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-cyan-400" />
+                  <div className={`w-2.5 h-2.5 rounded-full ${metrics?.services?.ghostProtocol?.active ? 'bg-cyan-400 animate-pulse' : 'bg-red-500'}`} />
                   <span className="font-semibold text-white text-sm">Ghost Protocol Attendance Engine</span>
                 </div>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/30">
-                  ACTIVE (port 3000)
+                <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${metrics?.services?.ghostProtocol?.active ? 'bg-cyan-500/10 text-cyan-300 border-cyan-500/30' : 'bg-red-500/10 text-red-400 border-red-500/30'}`}>
+                  {metrics?.services?.ghostProtocol?.active ? `ACTIVE (Port ${metrics?.services?.ghostProtocol?.port || 3000})` : 'STOPPED'}
                 </span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
                 Autonomous Node.js backend executing Frappe HRMS attendance check-ins/check-outs via Upstash QStash webhooks. Retains state in Redis KV and self-schedules random ±5min shifts to emulate natural behavior.
               </p>
-              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                <span>Pending Action: {metrics?.ghostProtocol?.pendingAction || 'OUT'}</span>
-                <span>Time: {metrics?.ghostProtocol?.pendingTime || 'Today'}</span>
-                <a href="/ghost-protocol" className="text-cyan-400 hover:underline">Control Panel →</a>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Pending Action</div>
+                  <div className="text-sm font-mono font-bold text-cyan-400 mt-0.5">{metrics?.ghostProtocol?.pendingAction || 'OUT'}</div>
+                  <div className="text-[11px] font-mono text-slate-400">Port: {metrics?.services?.ghostProtocol?.port || 3000}</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Scheduled Time</div>
+                  <div className="text-sm font-mono font-bold text-indigo-400 mt-0.5 truncate">{metrics?.ghostProtocol?.pendingTime || 'Today'}</div>
+                  <div className="text-[11px] font-mono text-slate-400">Uptime: {Math.round((metrics?.services?.ghostProtocol?.uptimeSeconds || 0) / 60)}m</div>
+                </div>
+              </div>
+              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                <span>QStash · Redis KV · Frappe HRMS</span>
+                <a href="/ghost-protocol" className="px-2 py-0.5 rounded bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 border border-cyan-500/30 transition-colors">Control Panel →</a>
               </div>
             </div>
 
-            {/* Measure 3 */}
-            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
+            {/* Measure 3 — Nginx */}
+            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
-                  <span className="font-semibold text-white text-sm">Nginx Reverse Proxy & HTTP/2</span>
+                  <div className={`w-2.5 h-2.5 rounded-full ${metrics?.services?.nginx?.active ? 'bg-emerald-400 animate-pulse' : 'bg-red-500'}`} />
+                  <span className="font-semibold text-white text-sm">Nginx Reverse Proxy &amp; HTTP/2</span>
                 </div>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                  ACTIVE
+                <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${metrics?.services?.nginx?.active ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-red-500/10 text-red-400 border-red-500/30'}`}>
+                  {metrics?.services?.nginx?.active ? 'ACTIVE' : 'STOPPED'}
                 </span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Reverse proxy terminating SSL, handling SPA client-side routing, and serving pre-compressed static assets (Brotli & Gzip) with 1-year immutable caching for maximum browser speed.
+                Reverse proxy terminating TLS, handling SPA routing, proxying WebSocket traffic to the AJ game server, and serving pre-compressed assets (Brotli &amp; Gzip) with 1-year immutable cache headers.
               </p>
-              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                <span>Config: /etc/nginx/sites-available/portfolio</span>
-                <span>Status: 200 OK</span>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Compression</div>
+                  <div className="text-sm font-mono font-bold text-emerald-400 mt-0.5">Brotli + Gzip</div>
+                  <div className="text-[11px] font-mono text-slate-400">HTTP/2 enabled</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">/aj-ws Proxy</div>
+                  <div className="text-sm font-mono font-bold text-cyan-400 mt-0.5">→ :3001</div>
+                  <div className="text-[11px] font-mono text-slate-400">WS Upgrade ✓</div>
+                </div>
+              </div>
+              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                <span>/etc/nginx/sites-available/portfolio</span>
+                <span className="text-emerald-400">200 OK ✓</span>
               </div>
             </div>
 
-            {/* Measure 4 */}
-            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3">
-              <div className="flex items-center justify-between">
+            {/* Measure 4 — Certbot */}
+            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-400" />
+                  <div className={`w-2.5 h-2.5 rounded-full ${metrics?.services?.certbot?.active ? 'bg-emerald-400 animate-pulse' : 'bg-amber-400'}`} />
                   <span className="font-semibold text-white text-sm">Certbot SSL Auto-Renewal</span>
                 </div>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/30">
-                  TIMER ENABLED
+                <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${metrics?.services?.certbot?.active ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30' : 'bg-amber-500/10 text-amber-300 border-amber-500/30'}`}>
+                  {metrics?.services?.certbot?.active ? 'TIMER ACTIVE' : 'TIMER OFF'}
                 </span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Systemd timer running every 12 hours to verify Let's Encrypt certificate validity for <code>mohitbellwani.in</code> and <code>www.mohitbellwani.in</code>. Automatically renews 30 days before expiry without downtime.
+                Systemd timer firing every 12 hours to verify and auto-renew Let’s Encrypt TLS certificates for <code className="text-emerald-300 font-mono">mohitbellwani.in</code>. Renews 30 days before expiry — zero manual intervention, zero downtime.
               </p>
-              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between">
-                <span>Domains: mohitbellwani.in, www</span>
-                <span>Type: ECDSA / RSA</span>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Domains</div>
+                  <div className="text-sm font-mono font-bold text-emerald-400 mt-0.5">2 SANs</div>
+                  <div className="text-[11px] font-mono text-slate-400">mohitbellwani.in + www</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Renewal Window</div>
+                  <div className="text-sm font-mono font-bold text-cyan-400 mt-0.5">≥30 days</div>
+                  <div className="text-[11px] font-mono text-slate-400">Type: ECDSA / RSA</div>
+                </div>
+              </div>
+              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex items-center justify-between gap-2">
+                <span>Schedule: 2× daily · Let’s Encrypt CA</span>
+                <span className="text-emerald-400">Auto-renew ✓</span>
               </div>
             </div>
 
-            {/* Measure 5: Cards P2P Game Broker */}
-            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3 md:col-span-2">
-              <div className="flex items-center justify-between">
+            {/* Measure 5: Authoritative Game Server Resource Telemetry */}
+            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3.5 md:col-span-2" data-testid="aj-server-panel">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse" />
-                  <span className="font-semibold text-white text-sm">Cards Multiplayer Game Broker & P2P Signaling (Mosquitto)</span>
+                  <div className={`w-2.5 h-2.5 rounded-full ${aj?.active ? 'bg-emerald-400 animate-pulse' : 'bg-red-500'}`} />
+                  <span className="font-semibold text-white text-sm">American Judgement Authoritative Game Server (Node.js + WebSocket)</span>
                 </div>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-indigo-500/10 text-indigo-300 border border-indigo-500/30">
-                  {metrics?.services?.gameBroker?.active ? 'ACTIVE (Port 8083 /mqtt)' : 'STOPPED'}
+                <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
+                  aj?.active
+                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                    : 'bg-red-500/10 text-red-400 border-red-500/30'
+                }`}>
+                  {aj?.active ? 'ACTIVE (Port 3001 /aj-ws)' : 'STOPPED'}
                 </span>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Dedicated real-time MQTT WebSocket signaling server running on your OCI compute instance. Powers room coordination, peer-to-peer WebRTC DataChannel handshakes, and live game actions for <strong>American Judgement</strong>.
+                Central server-authoritative game engine, room persistence, Monte-Carlo bot scheduler, and match history storage for <strong>American Judgement</strong>. Eliminates client host lag and browser-refresh drops across international players.
               </p>
+
+              {/* Resource & Gameplay Telemetry Grid */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Server CPU & Lag</div>
+                  <div className="text-sm font-mono font-bold text-emerald-400 mt-0.5">{aj?.cpuPercent ?? 0}% CPU</div>
+                  <div className="text-[11px] font-mono text-slate-400">Loop Lag: {aj?.eventLoopLagMs ?? 0} ms</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Process Memory</div>
+                  <div className="text-sm font-mono font-bold text-cyan-400 mt-0.5">{aj?.rssMb ?? 0} MB RSS</div>
+                  <div className="text-[11px] font-mono text-slate-400">Heap: {aj?.heapUsedMb ?? 0} / {aj?.heapTotalMb ?? 0} MB</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Live Rooms & WS</div>
+                  <div className="text-sm font-mono font-bold text-indigo-400 mt-0.5">{aj?.activeRooms ?? 0} Rooms</div>
+                  <div className="text-[11px] font-mono text-slate-400">Players: {aj?.connectedPlayers ?? 0} online</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Engine & Bot Load</div>
+                  <div className="text-sm font-mono font-bold text-amber-400 mt-0.5">{aj?.totalMovesProcessed ?? 0} Moves</div>
+                  <div className="text-[11px] font-mono text-slate-400">Bots: {aj?.totalBotDecisions ?? 0} ({aj?.avgBotMs ?? 0}ms avg)</div>
+                </div>
+              </div>
+
+              {/* Active Rooms Breakdown */}
+              {Array.isArray(aj?.roomsList) && aj.roomsList.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-0.5">
+                  {aj.roomsList.map((r) => (
+                    <span
+                      key={r.code}
+                      className="text-[11px] font-mono px-2.5 py-1 rounded-md bg-slate-900/90 border border-slate-700/80 text-slate-300"
+                    >
+                      <strong className="text-white">#{r.code}</strong> · {r.phase} · R{r.round} · {r.humansOnline}/{r.humans} humans · {r.bots} bots · {r.sockets} ws
+                    </span>
+                  ))}
+                </div>
+              )}
+
               <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-4">
-                  <span>PID: <strong className="text-white">{metrics?.services?.gameBroker?.pid || '23821'}</strong></span>
-                  <span>RAM: <strong className="text-indigo-400">{metrics?.services?.gameBroker?.memory || '2.5 MB'}</strong></span>
-                  <span>Live Sockets: <strong className="text-emerald-400">{metrics?.services?.gameBroker?.clients ?? 0} active</strong></span>
-                  <span>Endpoint: <strong className="text-slate-200">wss://mohitbellwani.in/mqtt</strong></span>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                  <span>PID: <strong className="text-white">{aj?.pid || '-'}</strong></span>
+                  <span>Uptime: <strong className="text-emerald-400">{ajUptimeLabel}</strong></span>
+                  <span>Games: <strong className="text-slate-200">{aj?.totalGamesStarted ?? 0} started / {aj?.historyCount ?? 0} saved</strong></span>
+
                 </div>
                 <a
                   href="/americanjudgement"
-                  className="px-3 py-1 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/30 text-indigo-300 border border-indigo-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+                  className="px-3 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/40 text-xs font-semibold flex items-center gap-1.5 transition-colors"
                 >
                   <span>Launch Game (/americanjudgement)</span>
                   <ExternalLink className="w-3 h-3" />

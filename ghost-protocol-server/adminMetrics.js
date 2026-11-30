@@ -227,30 +227,6 @@ export function getServicesStatus() {
     }
   } catch {}
 
-  let gameBrokerInfo = { active: false, pid: null, memory: null, clients: 0 };
-  try {
-    const isMosquitto = checkService('mosquitto.service');
-    if (isMosquitto) {
-      gameBrokerInfo.active = true;
-      const pidOut = execSync(`pgrep -x mosquitto 2>/dev/null || pgrep mosquitto 2>/dev/null || true`, { encoding: 'utf8' }).trim();
-      const pid = pidOut.split('\n')[0];
-      if (pid) {
-        gameBrokerInfo.pid = pid;
-        try {
-          const status = fs.readFileSync(`/proc/${pid}/status`, 'utf8');
-          const vmrss = status.match(/VmRSS:\s+(\d+)\s+kB/);
-          if (vmrss) {
-            gameBrokerInfo.memory = (parseInt(vmrss[1], 10) / 1024).toFixed(1) + ' MB';
-          }
-        } catch {}
-      }
-      try {
-        const netstatOut = execSync(`ss -tn src :8083 2>/dev/null | grep -c ESTAB || true`, { encoding: 'utf8' }).trim();
-        gameBrokerInfo.clients = parseInt(netstatOut, 10) || 0;
-      } catch {}
-    }
-  } catch {}
-
   return {
     keepalive: {
       ...keepaliveInfo,
@@ -259,16 +235,15 @@ export function getServicesStatus() {
       niceness: 19,
       description: "Dedicated daemon pinning ~2.7GB RAM & ~23% CPU at lowest priority (nice 19)"
     },
-    gameBroker: {
-      ...gameBrokerInfo,
-      name: "Cards P2P Game Broker (Mosquitto)",
-      endpoint: "wss://mohitbellwani.in/mqtt",
-      port: 8083,
-      description: "Dedicated real-time MQTT & WebRTC signaling broker routing card rooms and peer data"
+    ajServer: {
+      active: checkService('aj-server.service'),
+      endpoint: "wss://mohitbellwani.in/aj-ws",
+      port: 3001,
+      description: "Authoritative American Judgement Node.js WebSocket game server & Monte-Carlo AI engine"
     },
     nginx: {
       active: checkService('nginx.service'),
-      description: "Nginx 1.24 reverse proxy with Gzip, HTTP/2, /mqtt WebSockets & 1-year asset caching"
+      description: "Nginx 1.24 reverse proxy with Gzip, HTTP/2, /aj-ws WebSockets, and asset caching"
     },
     certbot: {
       active: checkService('certbot.timer'),
@@ -324,6 +299,17 @@ export async function getFullMetrics(kvGet) {
   const disk = getDiskStats();
   const services = getServicesStatus();
   const oracle = evaluateOracleStatus(currentCpuMetrics.totalPercent, mem.usedPercent);
+
+  try {
+    const res = await fetch('http://127.0.0.1:3001/aj-api/metrics', { signal: AbortSignal.timeout(1500) });
+    if (res.ok) {
+      const ajData = await res.json();
+      services.ajServer = {
+        ...services.ajServer,
+        ...ajData
+      };
+    }
+  } catch {}
 
   let ghostSettings = null;
   if (typeof kvGet === 'function') {
