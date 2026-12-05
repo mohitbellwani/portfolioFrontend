@@ -75,10 +75,9 @@ export default function MatchWalkthrough({
   const [layout, setLayout] = useState(null);
   const popRef = useRef(null);
 
-  const rawSteps = screen === 'start' ? START_STEPS : PLAY_STEPS;
-  const steps = rawSteps.filter((s) => Boolean(findVisibleTarget(s.selector)));
-  const activeSteps = steps.length > 0 ? steps : rawSteps;
-  const current = activeSteps[stepIdx] || activeSteps[0];
+  const activeSteps = screen === 'start' ? START_STEPS : PLAY_STEPS;
+  const safeIdx = Math.min(stepIdx, activeSteps.length - 1);
+  const current = activeSteps[safeIdx] || activeSteps[0];
 
   useEffect(() => {
     if (isOpen) {
@@ -92,7 +91,7 @@ export default function MatchWalkthrough({
     const vw = window.innerWidth || 375;
     const vh = window.innerHeight || 667;
     const popW = Math.min(320, vw - 24);
-    const popH = popRef.current ? popRef.current.offsetHeight : 168;
+    const popH = popRef.current ? popRef.current.offsetHeight : 176;
 
     if (!el) {
       setLayout({
@@ -113,8 +112,8 @@ export default function MatchWalkthrough({
     let ch = r.height;
 
     if (current.compactCutout) {
-      cw = Math.min(r.width - 36, 260);
-      ch = Math.min(r.height * 0.42, 210);
+      cw = Math.min(r.width - 36, 250);
+      ch = Math.min(r.height * 0.38, 190);
       cx = r.left + (r.width - cw) / 2;
       cy = r.top + (r.height - ch) / 2;
     } else {
@@ -142,7 +141,7 @@ export default function MatchWalkthrough({
       popTop = cy - popH - 12;
       arrowDir = 'down';
     } else {
-      popTop = Math.max(12, Math.min(vh - popH - 12, cy + ch + 12));
+      popTop = Math.max(12, Math.min(vh - popH - 12, vh - popH - 16));
       arrowDir = null;
     }
 
@@ -159,7 +158,7 @@ export default function MatchWalkthrough({
   useEffect(() => {
     if (!isOpen) return;
     const raf = requestAnimationFrame(computeLayout);
-    const timer = window.setTimeout(computeLayout, 60);
+    const timer = window.setTimeout(computeLayout, 80);
     window.addEventListener('resize', computeLayout);
     window.addEventListener('scroll', computeLayout, true);
     return () => {
@@ -168,7 +167,7 @@ export default function MatchWalkthrough({
       window.removeEventListener('resize', computeLayout);
       window.removeEventListener('scroll', computeLayout, true);
     };
-  }, [isOpen, stepIdx, screen, computeLayout]);
+  }, [isOpen, safeIdx, screen, computeLayout]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -176,25 +175,24 @@ export default function MatchWalkthrough({
       if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowRight') {
-        if (stepIdx < activeSteps.length - 1) setStepIdx((i) => i + 1);
+        if (safeIdx < activeSteps.length - 1) setStepIdx((i) => i + 1);
         else onClose();
-      } else if (e.key === 'ArrowLeft' && stepIdx > 0) {
+      } else if (e.key === 'ArrowLeft' && safeIdx > 0) {
         setStepIdx((i) => i - 1);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, stepIdx, activeSteps.length, onClose]);
+  }, [isOpen, safeIdx, activeSteps.length, onClose]);
 
   if (!isOpen) return null;
 
-  const isFirst = stepIdx === 0;
-  const isLast = stepIdx === activeSteps.length - 1;
+  const isFirst = safeIdx === 0;
+  const isLast = safeIdx === activeSteps.length - 1;
 
   return (
     <div
       className="fixed inset-0 z-50"
-      style={{ animation: 'fadeIn 0.16s ease-out' }}
       onClick={onClose}
     >
       {/* Dim backdrop when no cutout is available */}
@@ -215,24 +213,11 @@ export default function MatchWalkthrough({
         />
       )}
 
-      {/* Floating Close Button */}
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          onClose();
-        }}
-        aria-label="Close guide"
-        className="fixed top-3 right-3 z-[52] w-9 h-9 rounded-full bg-white/95 text-purple-800 border-2 border-pink-300 shadow-xl flex items-center justify-center hover:scale-105 active:scale-95 transition-transform cursor-pointer"
-      >
-        <X className="w-4 h-4 stroke-[2.5]" />
-      </button>
-
       {/* Floating Arrow Callout Popover */}
       <div
         ref={popRef}
         onClick={(e) => e.stopPropagation()}
-        className="fixed z-[51] rounded-2xl bg-white/98 border-2 border-amber-300 shadow-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 transition-all duration-200 ease-out"
+        className="fixed z-[51] rounded-2xl bg-white border-2 border-amber-300 shadow-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 transition-all duration-200 ease-out"
         style={{
           left: layout ? layout.popLeft : 12,
           top: layout ? layout.popTop : 80,
@@ -253,14 +238,24 @@ export default function MatchWalkthrough({
           />
         )}
 
-        {/* Head: Step Pill + Title */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-700 shrink-0">
-            {stepIdx + 1} / {activeSteps.length}
-          </span>
-          <span className="text-sm sm:text-base font-extrabold text-purple-900 leading-tight">
-            {current.title}
-          </span>
+        {/* Head: Step Pill + Title + Close X */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2 flex-wrap min-w-0">
+            <span className="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-pink-100 border border-pink-300 text-pink-700 shrink-0">
+              {safeIdx + 1} / {activeSteps.length}
+            </span>
+            <span className="text-sm sm:text-base font-extrabold text-purple-900 leading-tight">
+              {current.title}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close guide"
+            className="w-6 h-6 rounded-full bg-purple-50 text-purple-500 hover:bg-pink-100 hover:text-purple-800 flex items-center justify-center shrink-0 cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5 stroke-[2.5]" />
+          </button>
         </div>
 
         {/* Description */}
@@ -278,7 +273,7 @@ export default function MatchWalkthrough({
                 onClick={() => setStepIdx(idx)}
                 aria-label={`Step ${idx + 1}`}
                 className={`w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center transition-all cursor-pointer ${
-                  idx === stepIdx
+                  idx === safeIdx
                     ? `bg-gradient-to-r ${buttonGradient} text-white shadow-sm scale-110`
                     : 'bg-purple-100 text-purple-500 hover:bg-purple-200'
                 }`}

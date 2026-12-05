@@ -16,6 +16,7 @@ import {
   Trash2,
   X,
   HelpCircle,
+  Home,
 } from 'lucide-react';
 import { cuteAudio } from '../utils/cuteAudio';
 import MatchWalkthrough from '../components/MatchWalkthrough';
@@ -684,6 +685,9 @@ export default function SparkleMatch() {
     };
 
     const handlePointerUp = (e) => {
+      if (e.pointerType === 'touch') {
+        hoveredCardIdx = -1;
+      }
       if (!gameStartedRef.current) return;
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
@@ -788,10 +792,15 @@ export default function SparkleMatch() {
       }
     };
 
+    const handlePointerCancel = () => {
+      hoveredCardIdx = -1;
+    };
+
     const domEl = renderer.domElement;
     domEl.addEventListener('pointermove', handlePointerMove);
     domEl.addEventListener('pointerdown', handlePointerDown);
     domEl.addEventListener('pointerup', handlePointerUp);
+    domEl.addEventListener('pointercancel', handlePointerCancel);
     window.addEventListener('resize', updateLayout);
 
     // 10. Animation Loop
@@ -930,6 +939,7 @@ export default function SparkleMatch() {
       domEl.removeEventListener('pointermove', handlePointerMove);
       domEl.removeEventListener('pointerdown', handlePointerDown);
       domEl.removeEventListener('pointerup', handlePointerUp);
+      domEl.removeEventListener('pointercancel', handlePointerCancel);
       window.removeEventListener('resize', updateLayout);
       if (resizeObserver) resizeObserver.disconnect();
 
@@ -1008,37 +1018,43 @@ export default function SparkleMatch() {
             </button>
 
             {themeMenuOpen && (
-              <div className="absolute left-0 mt-2 w-60 rounded-3xl bg-white/95 backdrop-blur-xl p-2 shadow-2xl border-2 border-pink-200 z-50">
-                <div className="px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-purple-400">
-                  Choose Theme
+              <>
+                <div
+                  className="fixed inset-0 z-40"
+                  onClick={() => setThemeMenuOpen(false)}
+                />
+                <div className="absolute left-0 mt-2 w-60 rounded-3xl bg-white/95 backdrop-blur-xl p-2 shadow-2xl border-2 border-pink-200 z-50">
+                  <div className="px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-purple-400">
+                    Choose Theme
+                  </div>
+                  <div className="space-y-1">
+                    {VISUAL_THEMES.map((t) => {
+                      const selected = t.id === visualThemeId;
+                      return (
+                        <button
+                          key={t.id}
+                          type="button"
+                          onClick={() => handleSelectTheme(t.id)}
+                          className={`w-full flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left text-sm font-bold transition-all cursor-pointer ${
+                            selected
+                              ? `bg-gradient-to-r ${t.buttonGradient} text-white shadow-md`
+                              : 'text-purple-800 hover:bg-pink-50'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className="text-base">{t.emoji}</span>
+                            <span>{t.name}</span>
+                          </span>
+                          <span
+                            className="w-4 h-4 rounded-full border border-white shadow-sm shrink-0"
+                            style={{ background: t.swatch }}
+                          />
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  {VISUAL_THEMES.map((t) => {
-                    const selected = t.id === visualThemeId;
-                    return (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => handleSelectTheme(t.id)}
-                        className={`w-full flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left text-sm font-bold transition-all cursor-pointer ${
-                          selected
-                            ? `bg-gradient-to-r ${t.buttonGradient} text-white shadow-md`
-                            : 'text-purple-800 hover:bg-pink-50'
-                        }`}
-                      >
-                        <span className="flex items-center gap-2">
-                          <span className="text-base">{t.emoji}</span>
-                          <span>{t.name}</span>
-                        </span>
-                        <span
-                          className="w-4 h-4 rounded-full border border-white shadow-sm shrink-0"
-                          style={{ background: t.swatch }}
-                        />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
+              </>
             )}
           </div>
 
@@ -1129,16 +1145,26 @@ export default function SparkleMatch() {
             </button>
 
             {gameStarted && (
-              <button
-                type="button"
-                data-tour="play-restart"
-                onClick={() => handleRestart(difficulty, true)}
-                aria-label="Restart Game"
-                className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-pink-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-pink-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
-              >
-                <RotateCcw className="w-4 h-4 text-pink-500" />
-                <span className="hidden md:inline">Restart</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleRestart(difficulty, false)}
+                  aria-label="Back to Start Screen"
+                  className="flex md:hidden items-center justify-center rounded-full bg-white/90 hover:bg-purple-50 p-2 shadow-md border-2 border-purple-200 text-purple-700 transition-transform active:scale-95 cursor-pointer"
+                >
+                  <Home className="w-4 h-4 text-purple-500" />
+                </button>
+                <button
+                  type="button"
+                  data-tour="play-restart"
+                  onClick={() => handleRestart(difficulty, true)}
+                  aria-label="Restart Game"
+                  className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-pink-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-pink-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
+                >
+                  <RotateCcw className="w-4 h-4 text-pink-500" />
+                  <span className="hidden md:inline">Restart</span>
+                </button>
+              </>
             )}
           </div>
         </div>
@@ -1279,8 +1305,8 @@ export default function SparkleMatch() {
 
       {/* Victory Celebration Modal */}
       {gameWon && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-purple-950/35 backdrop-blur-sm p-4">
-          <div className="relative w-full max-w-md rounded-3xl bg-gradient-to-b from-white via-pink-50 to-purple-50 p-7 text-center shadow-2xl border-4 border-amber-300">
+        <div className="fixed inset-0 z-30 flex items-center justify-center bg-purple-950/35 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
+          <div className="my-auto relative w-full max-w-md rounded-3xl bg-gradient-to-b from-white via-pink-50 to-purple-50 p-5 sm:p-7 text-center shadow-2xl border-4 border-amber-300">
             <div className="mx-auto mb-3 flex items-center justify-center gap-3">
               <Star className="w-10 h-10 text-amber-400 fill-amber-300 animate-bounce" />
               <Crown className="w-14 h-14 text-pink-500 fill-amber-300 animate-pulse" />
