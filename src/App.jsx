@@ -4,6 +4,7 @@ import PortfolioPage from './portfoliopage/portfoliopage';
 import GhostProtocol from './pages/GhostProtocol';
 import AdminDashboard from './pages/AdminDashboard';
 import Portfolio4KJourney from './pages/Portfolio4KJourney';
+import SparkleMatch from './pages/SparkleMatch';
 // Use the React entrypoint for Vercel Analytics in a Vite/CRA-style app
 import { Analytics } from '@vercel/analytics/react';
 
@@ -34,6 +35,8 @@ function App() {
       document.title = 'OCI Admin | Server Telemetry & Safeguard';
     } else if (currentPath === '/journey' || currentPath === '/4k') {
       document.title = 'Mohit Bellwani | Space Journey Mode';
+    } else if (currentPath === '/match' || currentPath === '/sparkle-match' || currentPath === '/matching-game') {
+      document.title = 'Match ✨ | 3D Card Matching Game';
     } else {
       document.title = 'Mohit Bellwani';
     }
@@ -49,6 +52,10 @@ function App() {
 
   if (currentPath === '/journey' || currentPath === '/4k') {
     return <Portfolio4KJourney />;
+  }
+
+  if (currentPath === '/match' || currentPath === '/sparkle-match' || currentPath === '/matching-game') {
+    return <SparkleMatch />;
   }
 
   return (
