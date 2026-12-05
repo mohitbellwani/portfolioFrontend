@@ -980,9 +980,10 @@ export default function SparkleMatch() {
       <header className="relative z-30 shrink-0 px-2.5 pt-2.5 pb-1.5 sm:px-5 sm:pt-3.5 sm:pb-2 flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           {/* Top-Left Theme Dropdown */}
-          <div ref={themeMenuRef} className="relative min-w-0">
+          <div ref={themeMenuRef} data-tour="theme-dropdown" className="relative min-w-0">
             <button
               type="button"
+              data-tour="history-btn"
               onClick={() => {
                 cuteAudio.playClick();
                 setThemeMenuOpen((o) => !o);
@@ -1066,13 +1067,17 @@ export default function SparkleMatch() {
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <div
               title="Time Taken"
+              data-tour="play-timer"
               className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-2 shadow-md border-2 border-purple-200 text-purple-800 font-extrabold text-xs sm:text-sm tabular-nums"
             >
               <Clock className="w-4 h-4 text-purple-500" />
               <span>{formatTimeClock(elapsedMs)}</span>
             </div>
 
-            <div className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md px-3 py-2 shadow-md border-2 border-amber-200 text-purple-800 font-bold text-xs sm:text-sm">
+            <div
+              data-tour="play-pairs"
+              className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md px-3 py-2 shadow-md border-2 border-amber-200 text-purple-800 font-bold text-xs sm:text-sm"
+            >
               <Heart className="w-4 h-4 text-pink-500 fill-pink-400" />
               <span>
                 {pairsFound}/{totalPairs}
@@ -1096,6 +1101,7 @@ export default function SparkleMatch() {
 
             <button
               type="button"
+              data-tour="history-btn"
               onClick={() => {
                 cuteAudio.playClick();
                 setShowHistory(true);
@@ -1109,6 +1115,7 @@ export default function SparkleMatch() {
 
             <button
               type="button"
+              data-tour="play-music"
               onClick={handleToggleMute}
               aria-label={isMuted ? 'Unmute music and sounds' : 'Mute music and sounds'}
               className={`flex items-center gap-1.5 rounded-full p-2 sm:px-3 sm:py-2 shadow-md border-2 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer ${
@@ -1124,6 +1131,7 @@ export default function SparkleMatch() {
             {gameStarted && (
               <button
                 type="button"
+                data-tour="play-restart"
                 onClick={() => handleRestart(difficulty, true)}
                 aria-label="Restart Game"
                 className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-pink-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-pink-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
@@ -1138,11 +1146,17 @@ export default function SparkleMatch() {
         {/* Mobile Compact Stats Row (only shown while playing on < sm screens) */}
         {gameStarted && (
           <div className="flex sm:hidden items-center justify-center gap-2">
-            <div className="flex items-center gap-1 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 shadow-sm border border-purple-200 text-purple-800 font-extrabold text-xs tabular-nums">
+            <div
+              data-tour="play-timer"
+              className="flex items-center gap-1 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 shadow-sm border border-purple-200 text-purple-800 font-extrabold text-xs tabular-nums"
+            >
               <Clock className="w-3.5 h-3.5 text-purple-500" />
               <span>{formatTimeClock(elapsedMs)}</span>
             </div>
-            <div className="flex items-center gap-1 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 shadow-sm border border-amber-200 text-purple-800 font-bold text-xs">
+            <div
+              data-tour="play-pairs"
+              className="flex items-center gap-1 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 shadow-sm border border-amber-200 text-purple-800 font-bold text-xs"
+            >
               <Heart className="w-3.5 h-3.5 text-pink-500 fill-pink-400" />
               <span>
                 {pairsFound}/{totalPairs}
@@ -1157,7 +1171,7 @@ export default function SparkleMatch() {
       </header>
 
       {/* Main 3D Play Area (automatically fills remaining space below header) */}
-      <main className="relative flex-1 min-h-0 w-full">
+      <main data-tour="play-board" className="relative flex-1 min-h-0 w-full">
         {/* Full-bleed Three.js Canvas */}
         <div ref={mountRef} className="absolute inset-0 w-full h-full touch-none" />
 
@@ -1180,7 +1194,7 @@ export default function SparkleMatch() {
               </p>
 
               {/* Quick Difficulty Picker on Start Page */}
-              <div className="mt-4 grid grid-cols-3 gap-2">
+              <div data-tour="start-difficulty" className="mt-4 grid grid-cols-3 gap-2">
                 {Object.values(DIFFICULTIES).map((d) => {
                   const active = difficulty === d.key;
                   return (
@@ -1213,6 +1227,7 @@ export default function SparkleMatch() {
               <div className="mt-5 flex flex-col gap-2.5">
                 <button
                   type="button"
+                  data-tour="start-btn"
                   onClick={handleStartGame}
                   className={`w-full flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r ${activeTheme.buttonGradient} px-6 py-3.5 sm:py-4 text-white font-extrabold text-base sm:text-xl shadow-xl hover:scale-[1.03] active:scale-95 transition-transform cursor-pointer`}
                 >
@@ -1351,6 +1366,7 @@ export default function SparkleMatch() {
 
             <button
               type="button"
+              data-tour="history-btn"
               onClick={() => {
                 cuteAudio.playClick();
                 setShowHistory(true);
