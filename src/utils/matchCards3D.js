@@ -113,13 +113,15 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function createCardBackTexture() {
+export function createCardBackTexture(maxAnisotropy = 16) {
   const w = 512;
   const h = 704;
+  const scale = 2;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
   const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
 
   // Iridescent pastel pink-violet gradient base
   const bg = ctx.createLinearGradient(0, 0, w, h);
@@ -237,17 +239,22 @@ export function createCardBackTexture() {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = maxAnisotropy;
   return tex;
 }
 
-export function createCardFrontTexture(theme) {
+export function createCardFrontTexture(theme, maxAnisotropy = 16) {
   const w = 512;
   const h = 704;
+  const scale = 2;
   const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
+  canvas.width = w * scale;
+  canvas.height = h * scale;
   const ctx = canvas.getContext('2d');
+  ctx.scale(scale, scale);
 
   // Glossy pearl-cream background
   const bg = ctx.createLinearGradient(0, 0, 0, h);
@@ -300,7 +307,10 @@ export function createCardFrontTexture(theme) {
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
+  tex.anisotropy = maxAnisotropy;
   return tex;
 }
 

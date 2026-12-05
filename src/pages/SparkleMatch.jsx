@@ -129,7 +129,7 @@ export default function SparkleMatch() {
       alpha: true,
       powerPreference: 'high-performance',
     });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 3));
     renderer.setSize(container.clientWidth, container.clientHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
@@ -292,7 +292,8 @@ export default function SparkleMatch() {
     const faceGeo = createRoundedFaceGeometry(cardW * 0.96, cardH * 0.96, cornerRadius * 0.9);
     const auraGeo = createRoundedFaceGeometry(cardW * 1.12, cardH * 1.1, cornerRadius * 1.15);
 
-    const cardBackTex = createCardBackTexture();
+    const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
+    const cardBackTex = createCardBackTexture(maxAnisotropy);
     const backMat = new THREE.MeshPhysicalMaterial({
       map: cardBackTex,
       clearcoat: 1.0,
@@ -309,16 +310,16 @@ export default function SparkleMatch() {
     const frontTextures = new Map();
     const frontMaterials = new Map();
     selectedThemes.forEach((theme) => {
-      const tex = createCardFrontTexture(theme);
+      const tex = createCardFrontTexture(theme, maxAnisotropy);
       frontTextures.set(theme.id, tex);
       frontMaterials.set(
         theme.id,
         new THREE.MeshPhysicalMaterial({
           map: tex,
-          clearcoat: 0.9,
-          clearcoatRoughness: 0.08,
-          roughness: 0.2,
-          metalness: 0.05,
+          clearcoat: 0.55,
+          clearcoatRoughness: 0.18,
+          roughness: 0.28,
+          metalness: 0.04,
         })
       );
     });
