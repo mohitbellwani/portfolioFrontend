@@ -577,12 +577,12 @@ export default function SparkleMatch() {
         card.group.position.y = card.baseY;
       });
 
-      // Fit entire grid comfortably inside the <main> container below the header
+      // Fit entire grid comfortably inside the <main> container with room for bottom hint
       const vFov = THREE.MathUtils.degToRad(camera.fov);
-      const distV = (gridH * 1.18) / (2 * Math.tan(vFov / 2));
+      const distV = (gridH * 1.26) / (2 * Math.tan(vFov / 2));
       const distH = (gridW * 1.14) / (2 * Math.tan(vFov / 2) * camera.aspect);
-      camera.position.set(0, 0, Math.max(distV, distH, 7.2));
-      camera.lookAt(0, 0, 0);
+      camera.position.set(0, -0.12, Math.max(distV, distH, 7.2));
+      camera.lookAt(0, -0.12, 0);
     };
 
     updateLayout();
@@ -990,17 +990,16 @@ export default function SparkleMatch() {
       <header className="relative z-30 shrink-0 px-2.5 pt-2.5 pb-1.5 sm:px-5 sm:pt-3.5 sm:pb-2 flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-2">
           {/* Top-Left Theme Dropdown */}
-          <div ref={themeMenuRef} data-tour="theme-dropdown" className="relative min-w-0">
+          <div ref={themeMenuRef} data-tour="theme-dropdown" className="relative flex-1 md:flex-none min-w-0">
             <button
               type="button"
-              data-tour="history-btn"
               onClick={() => {
                 cuteAudio.playClick();
                 setThemeMenuOpen((o) => !o);
               }}
               aria-expanded={themeMenuOpen}
               aria-label="Choose game theme"
-              className="flex items-center gap-1.5 sm:gap-2 max-w-[54vw] sm:max-w-none rounded-full bg-white/90 hover:bg-white backdrop-blur-md px-3 py-1.5 sm:px-3.5 sm:py-2 shadow-lg border-2 border-pink-200 transition-transform active:scale-95 cursor-pointer"
+              className="flex items-center gap-1.5 sm:gap-2 max-w-full rounded-full bg-white/90 hover:bg-white backdrop-blur-md px-2.5 py-1.5 sm:px-3.5 sm:py-2 shadow-lg border-2 border-pink-200 transition-transform active:scale-95 cursor-pointer"
             >
               <span className="text-base sm:text-lg leading-none shrink-0">
                 {activeTheme.emoji}
@@ -1080,7 +1079,7 @@ export default function SparkleMatch() {
           </div>
 
           {/* Right Controls & Desktop Stats */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <div
               title="Time Taken"
               data-tour="play-timer"
@@ -1392,7 +1391,6 @@ export default function SparkleMatch() {
 
             <button
               type="button"
-              data-tour="history-btn"
               onClick={() => {
                 cuteAudio.playClick();
                 setShowHistory(true);
