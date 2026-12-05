@@ -1400,26 +1400,6 @@ export default function SparkleMatch() {
 
             <button
               type="button"
-              onClick={() =>
-                openWalkthrough(
-                  showHistory
-                    ? 'history'
-                    : gameWon
-                      ? 'victory'
-                      : gameStarted
-                        ? 'play'
-                        : 'start'
-                )
-              }
-              aria-label="How to Play Guide"
-              className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-purple-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-purple-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
-            >
-              <HelpCircle className="w-4 h-4 text-purple-500" />
-              <span className="hidden xl:inline">Guide</span>
-            </button>
-
-            <button
-              type="button"
               onClick={() => {
                 cuteAudio.playClick();
                 setShowHistory(true);
