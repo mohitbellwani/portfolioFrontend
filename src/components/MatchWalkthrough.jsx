@@ -150,10 +150,11 @@ export default function MatchWalkthrough({
     let ch = r.height;
 
     if (current.compactCutout) {
-      cw = Math.min(r.width - 36, 250);
-      ch = Math.min(r.height * 0.38, 190);
+      const maxAvailH = Math.max(160, vh - r.top - popH - 36);
+      cw = Math.min(r.width - 24, 380);
+      ch = Math.min(r.height * 0.72, maxAvailH);
       cx = r.left + (r.width - cw) / 2;
-      cy = r.top + (r.height - ch) / 2;
+      cy = r.top + 10;
     } else {
       const pad = 6;
       cx = Math.max(4, r.left - pad);
