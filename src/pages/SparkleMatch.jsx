@@ -15,8 +15,10 @@ import {
   History,
   Trash2,
   X,
+  HelpCircle,
 } from 'lucide-react';
 import { cuteAudio } from '../utils/cuteAudio';
+import MatchWalkthrough from '../components/MatchWalkthrough';
 import {
   CARD_THEMES,
   createRoundedRectShape,
@@ -66,6 +68,22 @@ function getGridDimensions(pairs, isPortrait) {
   return isPortrait ? { cols: 4, rows: 5 } : { cols: 5, rows: 4 };
 }
 
+function hasSeenWalkthrough(key) {
+  try {
+    return Boolean(localStorage.getItem(key));
+  } catch {
+    return false;
+  }
+}
+
+function markWalkthroughSeen(key) {
+  try {
+    localStorage.setItem(key, '1');
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export default function SparkleMatch() {
   const mountRef = useRef(null);
   const themeMenuRef = useRef(null);
@@ -82,6 +100,9 @@ export default function SparkleMatch() {
   const [isMuted, setIsMuted] = useState(false);
   const [gameWon, setGameWon] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
+  const [walkthroughScreen, setWalkthroughScreen] = useState(() =>
+    hasSeenWalkthrough('match_walkthrough_s1_v1') ? null : 'start'
+  );
   const [history, setHistory] = useState(() => loadMatchHistory());
   const [toast, setToast] = useState(null);
   const [gameSeed, setGameSeed] = useState(0);
@@ -93,6 +114,7 @@ export default function SparkleMatch() {
   const mismatchTimerRef = useRef(null);
   const gameStartedRef = useRef(false);
   const startTimeRef = useRef(0);
+  const walkthroughPausedAtRef = useRef(null);
   const movesRef = useRef(0);
 
   const totalPairs = DIFFICULTIES[difficulty].pairs;
@@ -117,14 +139,14 @@ export default function SparkleMatch() {
     return () => window.removeEventListener('pointerdown', handleOutside);
   }, [themeMenuOpen]);
 
-  // Live timer while game is active
+  // Live timer while game is active (pauses when walkthrough is open)
   useEffect(() => {
-    if (!gameStarted || gameWon) return;
+    if (!gameStarted || gameWon || walkthroughScreen) return;
     const interval = window.setInterval(() => {
       setElapsedMs(performance.now() - startTimeRef.current);
     }, 100);
     return () => window.clearInterval(interval);
-  }, [gameStarted, gameWon]);
+  }, [gameStarted, gameWon, walkthroughScreen]);
 
   const triggerAudioStart = useCallback(() => {
     if (!audioStartedRef.current) {
@@ -154,15 +176,42 @@ export default function SparkleMatch() {
     }
   };
 
+  const openWalkthrough = (screen) => {
+    cuteAudio.playClick();
+    if (gameStarted && !gameWon && walkthroughPausedAtRef.current === null) {
+      walkthroughPausedAtRef.current = performance.now();
+    }
+    setWalkthroughScreen(screen);
+  };
+
+  const closeWalkthrough = () => {
+    cuteAudio.playClick();
+    if (walkthroughScreen === 'start') {
+      markWalkthroughSeen('match_walkthrough_s1_v1');
+    } else if (walkthroughScreen === 'play') {
+      markWalkthroughSeen('match_walkthrough_s2_v1');
+    }
+    if (walkthroughPausedAtRef.current !== null && gameStarted && !gameWon) {
+      startTimeRef.current += performance.now() - walkthroughPausedAtRef.current;
+      walkthroughPausedAtRef.current = null;
+    }
+    setWalkthroughScreen(null);
+  };
+
   const handleStartGame = () => {
     triggerAudioStart();
     cuteAudio.playClick();
-    startTimeRef.current = performance.now();
+    const now = performance.now();
+    startTimeRef.current = now;
     setElapsedMs(0);
     setFinalTimeMs(null);
     setIsNewBest(false);
     setGameStarted(true);
     gameStartedRef.current = true;
+    if (!hasSeenWalkthrough('match_walkthrough_s2_v1')) {
+      walkthroughPausedAtRef.current = now;
+      setWalkthroughScreen('play');
+    }
   };
 
   const handleRestart = (nextDiff = difficulty, autoStart = false, nextThemeId = visualThemeId) => {
@@ -184,6 +233,7 @@ export default function SparkleMatch() {
     setToast(null);
     setGameStarted(autoStart);
     gameStartedRef.current = autoStart;
+    walkthroughPausedAtRef.current = null;
     if (autoStart) {
       startTimeRef.current = performance.now();
     }
@@ -1036,6 +1086,16 @@ export default function SparkleMatch() {
 
             <button
               type="button"
+              onClick={() => openWalkthrough(gameStarted ? 'play' : 'start')}
+              aria-label="How to Play Guide"
+              className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-purple-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-purple-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4 text-purple-500" />
+              <span className="hidden xl:inline">Guide</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 cuteAudio.playClick();
                 setShowHistory(true);
@@ -1281,6 +1341,16 @@ export default function SparkleMatch() {
 
             <button
               type="button"
+              onClick={() => openWalkthrough(gameStarted ? 'play' : 'start')}
+              aria-label="How to Play Guide"
+              className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-purple-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-purple-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4 text-purple-500" />
+              <span className="hidden xl:inline">Guide</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => {
                 cuteAudio.playClick();
                 setShowHistory(true);
@@ -1404,6 +1474,14 @@ export default function SparkleMatch() {
           </div>
         </div>
       )}
+      {/* Guided Walkthrough Modal for Start Screen & Game Screen */}
+      <MatchWalkthrough
+        isOpen={Boolean(walkthroughScreen)}
+        screen={walkthroughScreen || (gameStarted ? 'play' : 'start')}
+        onClose={closeWalkthrough}
+        accentGradient={activeTheme.accentGradient}
+        buttonGradient={activeTheme.buttonGradient}
+      />
     </div>
   );
 }
