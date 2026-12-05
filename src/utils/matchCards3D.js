@@ -113,7 +113,10 @@ function roundRectPath(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-export function createCardBackTexture(maxAnisotropy = 16) {
+export function createCardBackTexture(
+  maxAnisotropy = 16,
+  cardBackColors = ['#f9a8d4', '#e879f9', '#c084fc', '#f472b6']
+) {
   const w = 512;
   const h = 704;
   const scale = 2;
@@ -123,12 +126,12 @@ export function createCardBackTexture(maxAnisotropy = 16) {
   const ctx = canvas.getContext('2d');
   ctx.scale(scale, scale);
 
-  // Iridescent pastel pink-violet gradient base
+  // Iridescent pastel gradient base
   const bg = ctx.createLinearGradient(0, 0, w, h);
-  bg.addColorStop(0, '#f9a8d4');
-  bg.addColorStop(0.35, '#e879f9');
-  bg.addColorStop(0.7, '#c084fc');
-  bg.addColorStop(1, '#f472b6');
+  bg.addColorStop(0, cardBackColors[0]);
+  bg.addColorStop(0.35, cardBackColors[1]);
+  bg.addColorStop(0.7, cardBackColors[2]);
+  bg.addColorStop(1, cardBackColors[3]);
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 

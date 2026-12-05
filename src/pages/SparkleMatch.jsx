@@ -9,6 +9,12 @@ import {
   Heart,
   Crown,
   Trophy,
+  Clock,
+  ChevronDown,
+  Play,
+  History,
+  Trash2,
+  X,
 } from 'lucide-react';
 import { cuteAudio } from '../utils/cuteAudio';
 import {
@@ -19,6 +25,15 @@ import {
   createCardFrontTexture,
   createSoftGlowTexture,
 } from '../utils/matchCards3D';
+import {
+  VISUAL_THEMES,
+  getVisualTheme,
+  formatTimeClock,
+  formatScoreTime,
+  loadMatchHistory,
+  saveMatchRun,
+  clearMatchHistory,
+} from '../utils/matchThemes';
 
 const DIFFICULTIES = {
   easy: { key: 'easy', label: 'Easy', pairs: 6, badge: '3×4' },
@@ -53,20 +68,63 @@ function getGridDimensions(pairs, isPortrait) {
 
 export default function SparkleMatch() {
   const mountRef = useRef(null);
+  const themeMenuRef = useRef(null);
 
+  const [visualThemeId, setVisualThemeId] = useState('sparkle');
+  const [themeMenuOpen, setThemeMenuOpen] = useState(false);
   const [difficulty, setDifficulty] = useState('easy');
+  const [gameStarted, setGameStarted] = useState(false);
   const [pairsFound, setPairsFound] = useState(0);
   const [moves, setMoves] = useState(0);
+  const [elapsedMs, setElapsedMs] = useState(0);
+  const [finalTimeMs, setFinalTimeMs] = useState(null);
+  const [isNewBest, setIsNewBest] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [gameWon, setGameWon] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [history, setHistory] = useState(() => loadMatchHistory());
   const [toast, setToast] = useState(null);
   const [gameSeed, setGameSeed] = useState(0);
+
+  const activeTheme = getVisualTheme(visualThemeId);
 
   const audioStartedRef = useRef(false);
   const toastTimerRef = useRef(null);
   const mismatchTimerRef = useRef(null);
+  const gameStartedRef = useRef(false);
+  const startTimeRef = useRef(0);
+  const movesRef = useRef(0);
 
   const totalPairs = DIFFICULTIES[difficulty].pairs;
+
+  useEffect(() => {
+    gameStartedRef.current = gameStarted;
+  }, [gameStarted]);
+
+  useEffect(() => {
+    movesRef.current = moves;
+  }, [moves]);
+
+  // Close theme dropdown when clicking outside
+  useEffect(() => {
+    if (!themeMenuOpen) return;
+    const handleOutside = (e) => {
+      if (themeMenuRef.current && !themeMenuRef.current.contains(e.target)) {
+        setThemeMenuOpen(false);
+      }
+    };
+    window.addEventListener('pointerdown', handleOutside);
+    return () => window.removeEventListener('pointerdown', handleOutside);
+  }, [themeMenuOpen]);
+
+  // Live timer while game is active
+  useEffect(() => {
+    if (!gameStarted || gameWon) return;
+    const interval = window.setInterval(() => {
+      setElapsedMs(performance.now() - startTimeRef.current);
+    }, 100);
+    return () => window.clearInterval(interval);
+  }, [gameStarted, gameWon]);
 
   const triggerAudioStart = useCallback(() => {
     if (!audioStartedRef.current) {
@@ -96,7 +154,18 @@ export default function SparkleMatch() {
     }
   };
 
-  const handleRestart = (nextDiff = difficulty) => {
+  const handleStartGame = () => {
+    triggerAudioStart();
+    cuteAudio.playClick();
+    startTimeRef.current = performance.now();
+    setElapsedMs(0);
+    setFinalTimeMs(null);
+    setIsNewBest(false);
+    setGameStarted(true);
+    gameStartedRef.current = true;
+  };
+
+  const handleRestart = (nextDiff = difficulty, autoStart = false, nextThemeId = visualThemeId) => {
     triggerAudioStart();
     cuteAudio.playClick();
     if (mismatchTimerRef.current) {
@@ -104,12 +173,37 @@ export default function SparkleMatch() {
       mismatchTimerRef.current = null;
     }
     setDifficulty(nextDiff);
+    setVisualThemeId(nextThemeId);
     setPairsFound(0);
     setMoves(0);
+    movesRef.current = 0;
+    setElapsedMs(0);
+    setFinalTimeMs(null);
+    setIsNewBest(false);
     setGameWon(false);
     setToast(null);
+    setGameStarted(autoStart);
+    gameStartedRef.current = autoStart;
+    if (autoStart) {
+      startTimeRef.current = performance.now();
+    }
     setGameSeed((s) => s + 1);
   };
+
+  const handleSelectTheme = (nextThemeId) => {
+    setThemeMenuOpen(false);
+    if (nextThemeId === visualThemeId) return;
+    handleRestart(difficulty, false, nextThemeId);
+  };
+
+  const getBestTimeForDifficulty = useCallback(
+    (diffKey) => {
+      const matching = history.filter((h) => h.difficulty === diffKey);
+      if (matching.length === 0) return null;
+      return Math.min(...matching.map((h) => h.timeMs));
+    },
+    [history]
+  );
 
   useEffect(() => {
     return () => {
@@ -145,6 +239,8 @@ export default function SparkleMatch() {
       120
     );
 
+    const sceneTheme = getVisualTheme(visualThemeId);
+
     // 3. Dreamy Pastel Twilight Sky Dome
     const skyGeo = new THREE.SphereGeometry(55, 32, 32);
     const skyMat = new THREE.ShaderMaterial({
@@ -152,9 +248,9 @@ export default function SparkleMatch() {
       depthWrite: false,
       uniforms: {
         uTime: { value: 0 },
-        uTop: { value: new THREE.Color('#c4b5fd') },     // soft lavender
-        uMid: { value: new THREE.Color('#fbcfe8') },     // rose pink
-        uBottom: { value: new THREE.Color('#bae6fd') },  // sky blue
+        uTop: { value: new THREE.Color(sceneTheme.sky[0]) },
+        uMid: { value: new THREE.Color(sceneTheme.sky[1]) },
+        uBottom: { value: new THREE.Color(sceneTheme.sky[2]) },
       },
       vertexShader: `
         varying vec3 vWorldPos;
@@ -184,18 +280,18 @@ export default function SparkleMatch() {
     scene.add(skyDome);
 
     // 4. Lighting for Iridescent & Glossy Cards
-    const ambientLight = new THREE.AmbientLight('#fff1f2', 1.35);
+    const ambientLight = new THREE.AmbientLight(sceneTheme.lights[0], 1.35);
     scene.add(ambientLight);
 
     const keyLight = new THREE.DirectionalLight('#fffbeb', 2.0);
     keyLight.position.set(4, 7, 10);
     scene.add(keyLight);
 
-    const pinkFill = new THREE.PointLight('#f472b6', 2.2, 30);
+    const pinkFill = new THREE.PointLight(sceneTheme.lights[1], 2.2, 30);
     pinkFill.position.set(-7, -3, 7);
     scene.add(pinkFill);
 
-    const lavenderRim = new THREE.PointLight('#c084fc', 2.0, 30);
+    const lavenderRim = new THREE.PointLight(sceneTheme.lights[2], 2.0, 30);
     lavenderRim.position.set(7, 4, 6);
     scene.add(lavenderRim);
 
@@ -244,7 +340,7 @@ export default function SparkleMatch() {
     const bokehGroup = new THREE.Group();
     const bokehOrbs = [];
     const bokehGeo = new THREE.SphereGeometry(0.45, 16, 16);
-    const bokehColors = ['#fbcfe8', '#e9d5ff', '#bae6fd', '#fef08a'];
+    const bokehColors = sceneTheme.bokeh;
     for (let i = 0; i < 16; i++) {
       const mat = new THREE.MeshBasicMaterial({
         color: bokehColors[i % bokehColors.length],
@@ -293,7 +389,7 @@ export default function SparkleMatch() {
     const auraGeo = createRoundedFaceGeometry(cardW * 1.12, cardH * 1.1, cornerRadius * 1.15);
 
     const maxAnisotropy = Math.min(16, renderer.capabilities.getMaxAnisotropy());
-    const cardBackTex = createCardBackTexture(maxAnisotropy);
+    const cardBackTex = createCardBackTexture(maxAnisotropy, sceneTheme.cardBack);
     const backMat = new THREE.MeshPhysicalMaterial({
       map: cardBackTex,
       clearcoat: 1.0,
@@ -337,7 +433,7 @@ export default function SparkleMatch() {
 
       // Pearlescent rimmed 3D body
       const bodyMat = new THREE.MeshPhysicalMaterial({
-        color: '#f9a8d4',
+        color: sceneTheme.rimColor,
         emissive: '#000000',
         emissiveIntensity: 0,
         roughness: 0.22,
@@ -510,6 +606,11 @@ export default function SparkleMatch() {
     };
 
     const handlePointerMove = (e) => {
+      if (!gameStartedRef.current) {
+        hoveredCardIdx = -1;
+        renderer.domElement.style.cursor = 'default';
+        return;
+      }
       const idx = getCardAtPointer(e.clientX, e.clientY);
       hoveredCardIdx = idx;
       if (idx !== -1 && !cards[idx].isFlipped && !cards[idx].isMatched && !isLocked) {
@@ -521,10 +622,13 @@ export default function SparkleMatch() {
 
     const handlePointerDown = (e) => {
       pointerDownPos = { x: e.clientX, y: e.clientY };
-      triggerAudioStart();
+      if (gameStartedRef.current) {
+        triggerAudioStart();
+      }
     };
 
     const handlePointerUp = (e) => {
+      if (!gameStartedRef.current) return;
       const dx = e.clientX - pointerDownPos.x;
       const dy = e.clientY - pointerDownPos.y;
       if (Math.hypot(dx, dy) > 14) return;
@@ -549,7 +653,9 @@ export default function SparkleMatch() {
       // Second card flipped
       secondSelectedIdx = idx;
       isLocked = true;
-      setMoves((m) => m + 1);
+      const nextMovesCount = movesRef.current + 1;
+      movesRef.current = nextMovesCount;
+      setMoves(nextMovesCount);
 
       const firstCard = cards[firstSelectedIdx];
       const secondCard = cards[secondSelectedIdx];
@@ -577,6 +683,25 @@ export default function SparkleMatch() {
         isLocked = false;
 
         if (localPairsFound === totalPairs) {
+          const completedMs = Math.max(100, performance.now() - startTimeRef.current);
+          setElapsedMs(completedMs);
+          setFinalTimeMs(completedMs);
+
+          const prevBest = getBestTimeForDifficulty(difficulty);
+          setIsNewBest(prevBest === null || completedMs < prevBest);
+
+          const updatedHistory = saveMatchRun({
+            id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            themeId: sceneTheme.id,
+            themeName: sceneTheme.name,
+            themeEmoji: sceneTheme.emoji,
+            difficulty,
+            timeMs: completedMs,
+            moves: nextMovesCount,
+            playedAt: Date.now(),
+          });
+          setHistory(updatedHistory);
+
           window.setTimeout(() => {
             cuteAudio.playVictory();
             setGameWon(true);
@@ -781,15 +906,16 @@ export default function SparkleMatch() {
         container.removeChild(domEl);
       }
     };
-  }, [difficulty, totalPairs, gameSeed, showEncouragement, triggerAudioStart]);
+  }, [difficulty, totalPairs, visualThemeId, gameSeed, showEncouragement, triggerAudioStart, getBestTimeForDifficulty]);
 
   const nextDifficultyKey = difficulty === 'easy' ? 'medium' : difficulty === 'medium' ? 'hard' : null;
+  const currentBestMs = getBestTimeForDifficulty(difficulty);
 
   return (
     <div
       className="relative w-screen h-screen overflow-hidden select-none"
       style={{
-        background: 'linear-gradient(160deg, #e9d5ff 0%, #fbcfe8 50%, #bae6fd 100%)',
+        background: activeTheme.pageBg,
         fontFamily: '"Nunito", "Quicksand", system-ui, sans-serif',
       }}
     >
@@ -797,27 +923,79 @@ export default function SparkleMatch() {
       <div ref={mountRef} className="absolute inset-0 w-full h-full touch-none" />
 
       {/* Kid-Friendly Top HUD */}
-      <header className="relative z-10 pointer-events-none flex flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4">
-        {/* Title Badge */}
-        <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-white/85 backdrop-blur-md px-4 py-2 shadow-lg border-2 border-pink-200">
-          <Sparkles className="w-5 h-5 text-pink-500 animate-pulse" />
-          <span className="font-extrabold text-base sm:text-lg bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent">
-            Match
-          </span>
+      <header className="relative z-20 pointer-events-none flex flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-6 sm:py-4">
+        {/* Top-Left Theme Dropdown (replaces static Match badge) */}
+        <div ref={themeMenuRef} className="pointer-events-auto relative">
+          <button
+            type="button"
+            onClick={() => {
+              cuteAudio.playClick();
+              setThemeMenuOpen((o) => !o);
+            }}
+            aria-expanded={themeMenuOpen}
+            aria-label="Choose game theme"
+            className="flex items-center gap-2 rounded-full bg-white/90 hover:bg-white backdrop-blur-md px-3.5 py-2 shadow-lg border-2 border-pink-200 transition-transform active:scale-95 cursor-pointer"
+          >
+            <span className="text-lg leading-none">{activeTheme.emoji}</span>
+            <span
+              className={`font-extrabold text-sm sm:text-base bg-gradient-to-r ${activeTheme.accentGradient} bg-clip-text text-transparent`}
+            >
+              {activeTheme.name}
+            </span>
+            <ChevronDown
+              className={`w-4 h-4 text-purple-600 transition-transform ${
+                themeMenuOpen ? 'rotate-180' : ''
+              }`}
+            />
+          </button>
+
+          {themeMenuOpen && (
+            <div className="absolute left-0 mt-2 w-60 rounded-3xl bg-white/95 backdrop-blur-xl p-2 shadow-2xl border-2 border-pink-200 z-40">
+              <div className="px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-purple-400">
+                Choose Theme
+              </div>
+              <div className="space-y-1">
+                {VISUAL_THEMES.map((t) => {
+                  const selected = t.id === visualThemeId;
+                  return (
+                    <button
+                      key={t.id}
+                      type="button"
+                      onClick={() => handleSelectTheme(t.id)}
+                      className={`w-full flex items-center justify-between gap-2 rounded-2xl px-3 py-2.5 text-left text-sm font-bold transition-all cursor-pointer ${
+                        selected
+                          ? `bg-gradient-to-r ${t.buttonGradient} text-white shadow-md`
+                          : 'text-purple-800 hover:bg-pink-50'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className="text-base">{t.emoji}</span>
+                        <span>{t.name}</span>
+                      </span>
+                      <span
+                        className="w-4 h-4 rounded-full border border-white shadow-sm shrink-0"
+                        style={{ background: t.swatch }}
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Difficulty Selector Pills */}
-        <div className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-white/80 backdrop-blur-md p-1.5 shadow-lg border-2 border-purple-200">
+        <div className="pointer-events-auto flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md p-1.5 shadow-lg border-2 border-purple-200">
           {Object.values(DIFFICULTIES).map((d) => {
             const active = difficulty === d.key;
             return (
               <button
                 key={d.key}
                 type="button"
-                onClick={() => handleRestart(d.key)}
+                onClick={() => handleRestart(d.key, false)}
                 className={`px-3 py-1.5 rounded-full text-xs sm:text-sm font-bold transition-all cursor-pointer ${
                   active
-                    ? 'bg-gradient-to-r from-pink-400 to-purple-500 text-white shadow-md scale-105'
+                    ? `bg-gradient-to-r ${activeTheme.buttonGradient} text-white shadow-md scale-105`
                     : 'text-purple-700 hover:bg-pink-100/80'
                 }`}
               >
@@ -827,48 +1005,148 @@ export default function SparkleMatch() {
           })}
         </div>
 
-        {/* Stats & Controls */}
-        <div className="pointer-events-auto flex items-center gap-2">
-          <div className="flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md px-3.5 py-2 shadow-md border-2 border-amber-200 text-purple-800 font-bold text-xs sm:text-sm">
+        {/* Score Timer, Stats & Controls */}
+        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+          <div
+            title="Time Taken"
+            className="flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3.5 py-2 shadow-md border-2 border-purple-200 text-purple-800 font-extrabold text-xs sm:text-sm tabular-nums"
+          >
+            <Clock className="w-4 h-4 text-purple-500" />
+            <span>{formatTimeClock(elapsedMs)}</span>
+          </div>
+
+          <div className="flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md px-3 py-2 shadow-md border-2 border-amber-200 text-purple-800 font-bold text-xs sm:text-sm">
             <Heart className="w-4 h-4 text-pink-500 fill-pink-400" />
             <span>
-              {pairsFound} / {totalPairs}
+              {pairsFound}/{totalPairs}
             </span>
           </div>
 
-          <div className="hidden xs:flex sm:flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md px-3.5 py-2 shadow-md border-2 border-sky-200 text-purple-800 font-bold text-xs sm:text-sm">
+          <div className="hidden sm:flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md px-3 py-2 shadow-md border-2 border-sky-200 text-purple-800 font-bold text-xs sm:text-sm">
             <Star className="w-4 h-4 text-amber-400 fill-amber-300" />
-            <span>Moves: {moves}</span>
+            <span>{moves}</span>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              cuteAudio.playClick();
+              setShowHistory(true);
+            }}
+            aria-label="View Score History"
+            className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-amber-50 px-3 py-2 shadow-md border-2 border-amber-200 text-purple-800 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
+          >
+            <History className="w-4 h-4 text-amber-500" />
+            <span className="hidden md:inline">History</span>
+          </button>
 
           <button
             type="button"
             onClick={handleToggleMute}
             aria-label={isMuted ? 'Unmute music and sounds' : 'Mute music and sounds'}
-            className={`flex items-center gap-1.5 rounded-full px-3.5 py-2 shadow-md border-2 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer ${
+            className={`flex items-center gap-1.5 rounded-full px-3 py-2 shadow-md border-2 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer ${
               isMuted
                 ? 'bg-white/85 border-slate-200 text-slate-500'
                 : 'bg-gradient-to-r from-amber-300 to-pink-300 border-white text-purple-900'
             }`}
           >
             {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-            <span className="hidden md:inline">{isMuted ? 'Muted' : 'Music On'}</span>
+            <span className="hidden lg:inline">{isMuted ? 'Muted' : 'Music'}</span>
           </button>
 
-          <button
-            type="button"
-            onClick={() => handleRestart(difficulty)}
-            aria-label="New Game"
-            className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-pink-50 px-3.5 py-2 shadow-md border-2 border-pink-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
-          >
-            <RotateCcw className="w-4 h-4 text-pink-500" />
-            <span className="hidden sm:inline">New Game</span>
-          </button>
+          {gameStarted && (
+            <button
+              type="button"
+              onClick={() => handleRestart(difficulty, true)}
+              aria-label="Restart Game"
+              className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-pink-50 px-3 py-2 shadow-md border-2 border-pink-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
+            >
+              <RotateCcw className="w-4 h-4 text-pink-500" />
+              <span className="hidden sm:inline">Restart</span>
+            </button>
+          )}
         </div>
       </header>
 
+      {/* Page 1: Start Game Screen (does not start timer or flipping until Start is clicked) */}
+      {!gameStarted && !gameWon && !showHistory && (
+        <div className="fixed inset-0 z-10 flex items-center justify-center bg-purple-950/20 backdrop-blur-[3px] p-4 pointer-events-auto">
+          <div className="w-full max-w-md rounded-3xl bg-white/92 backdrop-blur-xl p-6 sm:p-8 text-center shadow-2xl border-4 border-pink-200">
+            <div className="inline-flex items-center gap-2 rounded-full bg-pink-50 px-4 py-1.5 border border-pink-200 text-sm font-extrabold text-purple-700 mb-3">
+              <span>{activeTheme.emoji}</span>
+              <span>{activeTheme.name}</span>
+            </div>
+
+            <h1
+              className={`text-4xl sm:text-5xl font-extrabold bg-gradient-to-r ${activeTheme.accentGradient} bg-clip-text text-transparent`}
+            >
+              Match ✨
+            </h1>
+            <p className="mt-2 text-purple-700 font-bold text-sm sm:text-base">
+              Flip two sparkly cards to find every cute pair as fast as you can!
+            </p>
+
+            {/* Quick Difficulty Picker on Start Page */}
+            <div className="mt-5 flex justify-center gap-2">
+              {Object.values(DIFFICULTIES).map((d) => {
+                const active = difficulty === d.key;
+                return (
+                  <button
+                    key={d.key}
+                    type="button"
+                    onClick={() => handleRestart(d.key, false)}
+                    className={`px-4 py-2 rounded-2xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer border-2 ${
+                      active
+                        ? `bg-gradient-to-r ${activeTheme.buttonGradient} text-white border-transparent shadow-md scale-105`
+                        : 'bg-purple-50 text-purple-700 border-purple-100 hover:bg-pink-50'
+                    }`}
+                  >
+                    <div>{d.label}</div>
+                    <div className="text-[11px] opacity-85">{d.pairs} pairs</div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {currentBestMs !== null && (
+              <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200 px-4 py-1.5 text-xs sm:text-sm font-extrabold text-amber-700">
+                <Trophy className="w-4 h-4 text-amber-500" />
+                <span>
+                  Best {DIFFICULTIES[difficulty].label} Time: {formatScoreTime(currentBestMs)}
+                </span>
+              </div>
+            )}
+
+            <div className="mt-6 flex flex-col gap-3">
+              <button
+                type="button"
+                onClick={handleStartGame}
+                className={`w-full flex items-center justify-center gap-2.5 rounded-full bg-gradient-to-r ${activeTheme.buttonGradient} px-8 py-4 text-white font-extrabold text-lg sm:text-xl shadow-xl hover:scale-[1.03] active:scale-95 transition-transform cursor-pointer`}
+              >
+                <Play className="w-6 h-6 fill-white" />
+                Start Game!
+              </button>
+
+              {history.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cuteAudio.playClick();
+                    setShowHistory(true);
+                  }}
+                  className="w-full flex items-center justify-center gap-2 rounded-full bg-purple-50 hover:bg-purple-100 px-6 py-2.5 text-purple-700 font-bold text-sm transition-colors cursor-pointer"
+                >
+                  <History className="w-4 h-4" />
+                  View Past Scores ({history.length})
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Positive Encouragement Floating Toast */}
-      {toast && !gameWon && (
+      {toast && !gameWon && gameStarted && (
         <div
           key={toast.id}
           className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-20 animate-bounce"
@@ -882,9 +1160,9 @@ export default function SparkleMatch() {
       )}
 
       {/* Subtle Bottom Hint */}
-      {pairsFound === 0 && moves === 0 && !gameWon && (
+      {gameStarted && pairsFound === 0 && moves === 0 && !gameWon && (
         <div className="pointer-events-none fixed bottom-4 left-1/2 -translate-x-1/2 z-10">
-          <div className="rounded-full bg-white/80 backdrop-blur-md px-5 py-2 text-xs sm:text-sm font-bold text-purple-700 shadow-md border border-pink-200">
+          <div className="rounded-full bg-white/85 backdrop-blur-md px-5 py-2 text-xs sm:text-sm font-bold text-purple-700 shadow-md border border-pink-200">
             Tap any two sparkly cards to find a match! ✨
           </div>
         </div>
@@ -903,35 +1181,53 @@ export default function SparkleMatch() {
               />
             </div>
 
-            <h2 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-pink-500 via-purple-500 to-amber-500 bg-clip-text text-transparent">
+            <h2
+              className={`text-3xl sm:text-4xl font-extrabold bg-gradient-to-r ${activeTheme.accentGradient} bg-clip-text text-transparent`}
+            >
               You Did It! 🎉
             </h2>
-            <p className="mt-2 text-purple-700 font-bold text-base sm:text-lg">
-              You found all {totalPairs} magical pairs!
+
+            {isNewBest && (
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-amber-300/90 px-4 py-1 text-xs font-extrabold text-purple-950 shadow-sm animate-bounce">
+                <Trophy className="w-3.5 h-3.5" />
+                New Best Time!
+              </div>
+            )}
+
+            <p className="mt-2 text-purple-700 font-bold text-base">
+              You matched all {totalPairs} pairs!
             </p>
 
-            <div className="mt-5 flex justify-center gap-4">
-              <div className="rounded-2xl bg-white px-4 py-3 shadow-sm border-2 border-pink-200">
-                <div className="text-xs font-bold uppercase tracking-wide text-pink-400">
+            <div className="mt-5 grid grid-cols-3 gap-2.5">
+              <div className="rounded-2xl bg-white px-3 py-3 shadow-sm border-2 border-amber-200">
+                <div className="text-[11px] font-bold uppercase tracking-wide text-amber-500">
+                  Time Score
+                </div>
+                <div className="text-xl sm:text-2xl font-extrabold text-purple-700">
+                  {formatScoreTime(finalTimeMs ?? elapsedMs)}
+                </div>
+              </div>
+              <div className="rounded-2xl bg-white px-3 py-3 shadow-sm border-2 border-pink-200">
+                <div className="text-[11px] font-bold uppercase tracking-wide text-pink-400">
                   Pairs
                 </div>
-                <div className="text-2xl font-extrabold text-purple-700">
+                <div className="text-xl sm:text-2xl font-extrabold text-purple-700">
                   {pairsFound} ✨
                 </div>
               </div>
-              <div className="rounded-2xl bg-white px-4 py-3 shadow-sm border-2 border-purple-200">
-                <div className="text-xs font-bold uppercase tracking-wide text-purple-400">
+              <div className="rounded-2xl bg-white px-3 py-3 shadow-sm border-2 border-purple-200">
+                <div className="text-[11px] font-bold uppercase tracking-wide text-purple-400">
                   Moves
                 </div>
-                <div className="text-2xl font-extrabold text-purple-700">{moves}</div>
+                <div className="text-xl sm:text-2xl font-extrabold text-purple-700">{moves}</div>
               </div>
             </div>
 
             <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 type="button"
-                onClick={() => handleRestart(difficulty)}
-                className="flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-pink-500 to-purple-500 px-6 py-3.5 text-white font-extrabold text-base shadow-lg hover:scale-105 active:scale-95 transition-transform cursor-pointer"
+                onClick={() => handleRestart(difficulty, true)}
+                className={`flex items-center justify-center gap-2 rounded-full bg-gradient-to-r ${activeTheme.buttonGradient} px-6 py-3.5 text-white font-extrabold text-base shadow-lg hover:scale-105 active:scale-95 transition-transform cursor-pointer`}
               >
                 <Trophy className="w-5 h-5" />
                 Play Again!
@@ -940,13 +1236,136 @@ export default function SparkleMatch() {
               {nextDifficultyKey && (
                 <button
                   type="button"
-                  onClick={() => handleRestart(nextDifficultyKey)}
+                  onClick={() => handleRestart(nextDifficultyKey, true)}
                   className="flex items-center justify-center gap-2 rounded-full bg-gradient-to-r from-amber-400 to-pink-400 px-6 py-3.5 text-purple-950 font-extrabold text-base shadow-lg hover:scale-105 active:scale-95 transition-transform cursor-pointer"
                 >
                   <Sparkles className="w-5 h-5" />
                   Try {DIFFICULTIES[nextDifficultyKey].label}!
                 </button>
               )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                cuteAudio.playClick();
+                setShowHistory(true);
+              }}
+              className="mt-3 inline-flex items-center gap-1.5 text-xs font-extrabold text-purple-600 hover:text-purple-800 cursor-pointer"
+            >
+              <History className="w-3.5 h-3.5" />
+              View Score History
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Score & Game History Modal */}
+      {showHistory && (
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-purple-950/40 backdrop-blur-sm p-4">
+          <div className="relative w-full max-w-lg max-h-[85vh] flex flex-col rounded-3xl bg-white/95 p-6 shadow-2xl border-4 border-purple-200">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-purple-100">
+              <div className="flex items-center gap-2">
+                <Trophy className="w-6 h-6 text-amber-500" />
+                <h2 className="text-xl sm:text-2xl font-extrabold text-purple-800">
+                  Best Times & History
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowHistory(false)}
+                aria-label="Close History"
+                className="rounded-full p-2 text-purple-500 hover:bg-purple-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Best Times Summary */}
+            <div className="mt-4 grid grid-cols-3 gap-2.5">
+              {Object.values(DIFFICULTIES).map((d) => {
+                const best = getBestTimeForDifficulty(d.key);
+                return (
+                  <div
+                    key={d.key}
+                    className="rounded-2xl bg-gradient-to-b from-amber-50 to-pink-50 p-3 text-center border border-amber-200"
+                  >
+                    <div className="text-xs font-extrabold text-purple-500 uppercase">
+                      {d.label}
+                    </div>
+                    <div className="mt-1 text-lg font-extrabold text-purple-800">
+                      {best !== null ? formatScoreTime(best) : '—'}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Recent Runs List */}
+            <div className="mt-4 flex-1 overflow-y-auto pr-1 space-y-2">
+              {history.length === 0 ? (
+                <div className="py-10 text-center text-purple-400 font-bold text-sm">
+                  No completed games yet — finish a round to save your first time score! ✨
+                </div>
+              ) : (
+                history.map((item) => (
+                  <div
+                    key={item.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl bg-purple-50/70 px-4 py-2.5 border border-purple-100"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-xl shrink-0">{item.themeEmoji || '✨'}</span>
+                      <div className="min-w-0">
+                        <div className="font-extrabold text-sm text-purple-800 truncate">
+                          {item.themeName || 'Sparkle Fairytale'}
+                        </div>
+                        <div className="text-xs font-bold text-purple-500">
+                          {DIFFICULTIES[item.difficulty]?.label || item.difficulty} • {item.moves}{' '}
+                          moves
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="text-right shrink-0">
+                      <div className="font-extrabold text-base text-pink-600 tabular-nums">
+                        {formatScoreTime(item.timeMs)}
+                      </div>
+                      <div className="text-[11px] font-semibold text-purple-400">
+                        {new Date(item.playedAt).toLocaleTimeString([], {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+
+            <div className="mt-4 pt-3 border-t border-purple-100 flex items-center justify-between gap-2">
+              {history.length > 0 ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    cuteAudio.playClick();
+                    setHistory(clearMatchHistory());
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold text-rose-500 hover:bg-rose-50 cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Clear History
+                </button>
+              ) : (
+                <span />
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowHistory(false)}
+                className={`rounded-full bg-gradient-to-r ${activeTheme.buttonGradient} px-6 py-2.5 text-white font-extrabold text-sm shadow-md cursor-pointer`}
+              >
+                Done
+              </button>
             </div>
           </div>
         </div>
