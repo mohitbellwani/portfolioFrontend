@@ -207,25 +207,33 @@ export function getServicesStatus() {
     }
   };
 
-  let keepaliveInfo = { active: false, pid: null, memory: null, uptime: null };
-  try {
-    const isAct = checkService('oci-keepalive.service');
-    if (isAct) {
-      keepaliveInfo.active = true;
-      const pidOut = execSync(`pgrep -f oci-keepalive/keepalive.py 2>/dev/null || true`, { encoding: 'utf8' }).trim();
-      const pid = pidOut.split('\n')[0];
+  const getServiceProc = (svc, pattern) => {
+    const info = { active: false, pid: null, rssKb: null };
+    try {
+      if (!checkService(svc)) return info;
+      info.active = true;
+      const pid = execSync(`pgrep -f "${pattern}" 2>/dev/null || true`, { encoding: 'utf8' }).trim().split('\n')[0];
       if (pid) {
-        keepaliveInfo.pid = pid;
+        info.pid = pid;
         try {
           const status = fs.readFileSync(`/proc/${pid}/status`, 'utf8');
           const vmrss = status.match(/VmRSS:\s+(\d+)\s+kB/);
-          if (vmrss) {
-            keepaliveInfo.memory = (parseInt(vmrss[1], 10) / 1024 / 1024).toFixed(2) + ' GB';
-          }
+          if (vmrss) info.rssKb = parseInt(vmrss[1], 10);
         } catch {}
       }
-    }
-  } catch {}
+    } catch {}
+    return info;
+  };
+
+  const ka = getServiceProc('oci-keepalive.service', 'oci-keepalive/keepalive.py');
+  const keepaliveInfo = {
+    active: ka.active,
+    pid: ka.pid,
+    memory: ka.rssKb ? (ka.rssKb / 1024 / 1024).toFixed(2) + ' GB' : null,
+    uptime: null
+  };
+
+  const lk = getServiceProc('livekit.service', 'livekit-server');
 
   return {
     keepalive: {
@@ -240,6 +248,15 @@ export function getServicesStatus() {
       endpoint: "wss://mohitbellwani.in/aj-ws",
       port: 3001,
       description: "Authoritative American Judgement Node.js WebSocket game server & Monte-Carlo AI engine"
+    },
+    livekit: {
+      active: lk.active,
+      pid: lk.pid,
+      rssMb: lk.rssKb ? Math.round((lk.rssKb / 1024) * 10) / 10 : 0,
+      endpoint: "wss://mohitbellwani.in/aj-livekit",
+      port: 7880,
+      udpRange: "50000-50200",
+      description: "Server-side WebRTC Opus SFU for American Judgement Party Voice chat"
     },
     nginx: {
       active: checkService('nginx.service'),

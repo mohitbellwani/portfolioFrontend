@@ -951,6 +951,52 @@ export default function AdminDashboard() {
                 </a>
               </div>
             </div>
+
+            {/* Measure 6: Server-Side Party Voice SFU (LiveKit) */}
+            <div className="bg-[#111726]/80 border border-slate-800 rounded-xl p-5 space-y-3.5 md:col-span-2" data-testid="livekit-voice-panel">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <div className={`w-2.5 h-2.5 rounded-full ${metrics?.services?.livekit?.active ? 'bg-emerald-400 animate-pulse' : 'bg-red-500'}`} />
+                  <span className="font-semibold text-white text-sm">Party Voice SFU (LiveKit WebRTC)</span>
+                </div>
+                <span className={`text-[11px] font-mono px-2 py-0.5 rounded border ${
+                  metrics?.services?.livekit?.active
+                    ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30'
+                    : 'bg-red-500/10 text-red-400 border-red-500/30'
+                }`}>
+                  {metrics?.services?.livekit?.active ? 'ACTIVE (Port 7880 /aj-livekit)' : 'STOPPED'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                Central WebRTC Opus Selective Forwarding Unit routing 1 upstream audio stream per opted-in player on OCI — eliminating phone-to-phone mesh battery drain.
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">SFU Memory</div>
+                  <div className="text-sm font-mono font-bold text-cyan-400 mt-0.5">{metrics?.services?.livekit?.rssMb ?? 0} MB RSS</div>
+                  <div className="text-[11px] font-mono text-slate-400">Zero transcoding</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Voice Players</div>
+                  <div className="text-sm font-mono font-bold text-emerald-400 mt-0.5">{aj?.voiceActivePlayers ?? 0} Active</div>
+                  <div className="text-[11px] font-mono text-slate-400">Opt-in per room</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Signaling Proxy</div>
+                  <div className="text-sm font-mono font-bold text-indigo-400 mt-0.5">/aj-livekit</div>
+                  <div className="text-[11px] font-mono text-slate-400">WSS TLS (:443)</div>
+                </div>
+                <div className="bg-[#0b101b]/90 border border-slate-800/80 rounded-lg p-2.5">
+                  <div className="text-[10px] font-mono uppercase text-slate-400">Media Ports</div>
+                  <div className="text-sm font-mono font-bold text-amber-400 mt-0.5">50000–50200</div>
+                  <div className="text-[11px] font-mono text-slate-400">UDP + TCP 7881</div>
+                </div>
+              </div>
+              <div className="text-[11px] font-mono text-slate-400 pt-2 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+                <span>PID: <strong className="text-white">{metrics?.services?.livekit?.pid || '-'}</strong> · Codec: <strong className="text-slate-200">Opus (Echo Cancel)</strong></span>
+                <span className="text-emerald-400">SFU Server-Routed ✓</span>
+              </div>
+            </div>
           </div>
         </div>
 
