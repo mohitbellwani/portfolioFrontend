@@ -1057,8 +1057,8 @@ export default function SparkleMatch() {
             )}
           </div>
 
-          {/* Difficulty Selector Pills (Tablet / Desktop) */}
-          <div className="hidden md:flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md p-1.5 shadow-lg border-2 border-purple-200">
+          {/* Difficulty Selector Pills (iPad Landscape / Desktop >= 1024px) */}
+          <div className="hidden lg:flex items-center gap-1.5 rounded-full bg-white/85 backdrop-blur-md p-1.5 shadow-lg border-2 border-purple-200">
             {Object.values(DIFFICULTIES).map((d) => {
               const active = difficulty === d.key;
               return (
@@ -1106,7 +1106,17 @@ export default function SparkleMatch() {
 
             <button
               type="button"
-              onClick={() => openWalkthrough(gameStarted ? 'play' : 'start')}
+              onClick={() =>
+                openWalkthrough(
+                  showHistory
+                    ? 'history'
+                    : gameWon
+                      ? 'victory'
+                      : gameStarted
+                        ? 'play'
+                        : 'start'
+                )
+              }
               aria-label="How to Play Guide"
               className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-purple-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-purple-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
             >
@@ -1149,7 +1159,7 @@ export default function SparkleMatch() {
                   type="button"
                   onClick={() => handleRestart(difficulty, false)}
                   aria-label="Back to Start Screen"
-                  className="flex md:hidden items-center justify-center rounded-full bg-white/90 hover:bg-purple-50 p-2 shadow-md border-2 border-purple-200 text-purple-700 transition-transform active:scale-95 cursor-pointer"
+                  className="flex lg:hidden items-center justify-center rounded-full bg-white/90 hover:bg-purple-50 p-2 shadow-md border-2 border-purple-200 text-purple-700 transition-transform active:scale-95 cursor-pointer"
                 >
                   <Home className="w-4 h-4 text-purple-500" />
                 </button>
@@ -1161,7 +1171,7 @@ export default function SparkleMatch() {
                   className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-pink-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-pink-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4 text-pink-500" />
-                  <span className="hidden md:inline">Restart</span>
+                  <span className="hidden lg:inline">Restart</span>
                 </button>
               </>
             )}
@@ -1306,6 +1316,15 @@ export default function SparkleMatch() {
       {gameWon && (
         <div className="fixed inset-0 z-30 flex items-center justify-center bg-purple-950/35 backdrop-blur-sm p-3 sm:p-4 overflow-y-auto">
           <div className="my-auto relative w-full max-w-md rounded-3xl bg-gradient-to-b from-white via-pink-50 to-purple-50 p-5 sm:p-7 text-center shadow-2xl border-4 border-amber-300">
+            <button
+              type="button"
+              onClick={() => openWalkthrough('victory')}
+              aria-label="Score Screen Guide"
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-purple-50 hover:bg-purple-100 text-purple-600 flex items-center justify-center cursor-pointer"
+            >
+              <HelpCircle className="w-4 h-4" />
+            </button>
+
             <div className="mx-auto mb-3 flex items-center justify-center gap-3">
               <Star className="w-10 h-10 text-amber-400 fill-amber-300 animate-bounce" />
               <Crown className="w-14 h-14 text-pink-500 fill-amber-300 animate-pulse" />
@@ -1332,7 +1351,7 @@ export default function SparkleMatch() {
               You matched all {totalPairs} pairs!
             </p>
 
-            <div className="mt-5 grid grid-cols-3 gap-2.5">
+            <div data-tour="victory-score" className="mt-5 grid grid-cols-3 gap-2.5">
               <div className="rounded-2xl bg-white px-3 py-3 shadow-sm border-2 border-amber-200">
                 <div className="text-[11px] font-bold uppercase tracking-wide text-amber-500">
                   Time Score
@@ -1357,7 +1376,7 @@ export default function SparkleMatch() {
               </div>
             </div>
 
-            <div className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+            <div data-tour="victory-actions" className="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
               <button
                 type="button"
                 onClick={() => handleRestart(difficulty, true)}
@@ -1381,7 +1400,17 @@ export default function SparkleMatch() {
 
             <button
               type="button"
-              onClick={() => openWalkthrough(gameStarted ? 'play' : 'start')}
+              onClick={() =>
+                openWalkthrough(
+                  showHistory
+                    ? 'history'
+                    : gameWon
+                      ? 'victory'
+                      : gameStarted
+                        ? 'play'
+                        : 'start'
+                )
+              }
               aria-label="How to Play Guide"
               className="flex items-center gap-1.5 rounded-full bg-white/90 hover:bg-purple-50 p-2 sm:px-3 sm:py-2 shadow-md border-2 border-purple-200 text-purple-700 font-bold text-xs sm:text-sm transition-transform active:scale-95 cursor-pointer"
             >
@@ -1415,18 +1444,28 @@ export default function SparkleMatch() {
                   Best Times & History
                 </h2>
               </div>
-              <button
-                type="button"
-                onClick={() => setShowHistory(false)}
-                aria-label="Close History"
-                className="rounded-full p-2 text-purple-500 hover:bg-purple-100 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => openWalkthrough('history')}
+                  aria-label="History Guide"
+                  className="rounded-full p-2 text-purple-500 hover:bg-purple-100 cursor-pointer"
+                >
+                  <HelpCircle className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowHistory(false)}
+                  aria-label="Close History"
+                  className="rounded-full p-2 text-purple-500 hover:bg-purple-100 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
             </div>
 
             {/* Best Times Summary */}
-            <div className="mt-4 grid grid-cols-3 gap-2.5">
+            <div data-tour="history-best" className="mt-4 grid grid-cols-3 gap-2.5">
               {Object.values(DIFFICULTIES).map((d) => {
                 const best = getBestTimeForDifficulty(d.key);
                 return (
@@ -1446,7 +1485,7 @@ export default function SparkleMatch() {
             </div>
 
             {/* Recent Runs List */}
-            <div className="mt-4 flex-1 overflow-y-auto pr-1 space-y-2">
+            <div data-tour="history-list" className="mt-4 flex-1 overflow-y-auto pr-1 space-y-2">
               {history.length === 0 ? (
                 <div className="py-10 text-center text-purple-400 font-bold text-sm">
                   No completed games yet — finish a round to save your first time score! ✨
@@ -1505,6 +1544,7 @@ export default function SparkleMatch() {
 
               <button
                 type="button"
+                data-tour="history-done"
                 onClick={() => setShowHistory(false)}
                 className={`rounded-full bg-gradient-to-r ${activeTheme.buttonGradient} px-6 py-2.5 text-white font-extrabold text-sm shadow-md cursor-pointer`}
               >

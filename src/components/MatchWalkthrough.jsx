@@ -53,6 +53,37 @@ const PLAY_STEPS = [
   },
 ];
 
+const VICTORY_STEPS = [
+  {
+    selector: '[data-tour="victory-score"]',
+    title: '⏱️ Your Final Score!',
+    desc: 'See your Time Score, pairs matched, and total moves for this round!',
+  },
+  {
+    selector: '[data-tour="victory-actions"]',
+    title: '🎉 Play Again or Level Up',
+    desc: 'Tap Play Again to beat your time, or try the next difficulty level!',
+  },
+];
+
+const HISTORY_STEPS = [
+  {
+    selector: '[data-tour="history-best"]',
+    title: '🏆 Best Time Records',
+    desc: 'Your fastest time for Easy, Medium, and Hard is saved here!',
+  },
+  {
+    selector: '[data-tour="history-list"]',
+    title: '📜 Past Game Scores',
+    desc: 'Every finished round shows the theme, level, moves, and time score.',
+  },
+  {
+    selector: '[data-tour="history-done"]',
+    title: '✨ Back to Game',
+    desc: 'Tap Done anytime to return to your game.',
+  },
+];
+
 function findVisibleTarget(selector) {
   if (typeof document === 'undefined') return null;
   const nodes = document.querySelectorAll(selector);
@@ -75,7 +106,14 @@ export default function MatchWalkthrough({
   const [layout, setLayout] = useState(null);
   const popRef = useRef(null);
 
-  const activeSteps = screen === 'start' ? START_STEPS : PLAY_STEPS;
+  const activeSteps =
+    screen === 'start'
+      ? START_STEPS
+      : screen === 'history'
+        ? HISTORY_STEPS
+        : screen === 'victory'
+          ? VICTORY_STEPS
+          : PLAY_STEPS;
   const safeIdx = Math.min(stepIdx, activeSteps.length - 1);
   const current = activeSteps[safeIdx] || activeSteps[0];
 
